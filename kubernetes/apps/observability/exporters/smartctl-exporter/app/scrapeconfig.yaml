@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=https://crd.cloudjur.com/monitoring.coreos.com/scrapeconfig_v1alpha1.json
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: &name smartctl-exporter
+spec:
+  # The Proxmox host, not a cluster node. smartctl_exporter runs there as a systemd unit
+  # (infrastructure/ansible/playbooks/smartctl-exporter.yaml) because the drives that can fail are
+  # the host's: k8s-0 is a KVM guest whose virtual disks answer SMART with
+  # "Read Device Identity failed: scsi error unsupported scsi opcode", so a DaemonSet would export
+  # nothing at all. 10.10.30.10 is the same cluster-network address node-exporter is scraped from.
+  staticConfigs:
+    - targets:
+        - 10.10.30.10:9633
+  metricsPath: /metrics
+  # scrapeInterval, not interval: this cluster's ScrapeConfig CRD (monitoring.coreos.com/v1alpha1)
+  # has no `interval` property, and kubeconform -strict rejects it. The operator field is
+  # scrapeInterval. SMART changes on the scale of days, so 5m is generous; the exporter caches each
+  # smartctl run for 120s and serves scrapes from that cache, so scrapes never shell out to smartctl.
+  scrapeInterval: 5m
+  scrapeTimeout: 60s
+  relabelings:
+    - action: replace
+      targetLabel: job
+      replacement: *name

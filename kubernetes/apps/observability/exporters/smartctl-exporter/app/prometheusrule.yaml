@@ -5,66 +5,149 @@ metadata:
   name: smartctl-exporter-rules
 spec:
   groups:
+    - name: smartctl-exporter.coverage.rules
+      rules:
+        # Monitors the monitoring, same reasoning as opnsense-exporter-coverage-rules: a missing
+        # series is not a zero, it is no evaluation at all, so "the exporter is gone" has to be an
+        # explicit assertion or the folder reads healthy while nothing is being read.
+        #
+        # absent_over_time rather than absent() because the scrape interval is 5m and a bare
+        # absent() with a for: longer than one scrape interval can never settle - that is the exact
+        # bug fixed in home-ops #2610, where a 60m target against the ~5m staleness lookback kept
+        # resetting the pending period forever. 20m is four scrapes.
+        - alert: SmartExporterAbsent
+          expr: absent_over_time(smartctl_devices[20m])
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: >-
+              smartctl_exporter on the Proxmox host is not reporting. Every disk-health alert below
+              depends on it, so disk health is currently unknown rather than good. Check
+              `systemctl status smartctl_exporter` on pve.
+
+        - alert: SmartDeviceNotReporting
+          # The exporter states how many devices it was configured with; if fewer produce a health
+          # series, one of them is being skipped. Deliberately self-referential instead of
+          # hardcoding a count, so adding a disk to the Ansible device list cannot make this stale.
+          expr: smartctl_devices - count(smartctl_device_smart_status) > 0
+          for: 15m
+          labels:
+            severity: critical
+          annotations:
+            summary: >-
+              smartctl_exporter expects {{ $value | humanize }} more device(s) than are reporting
+              SMART status. A drive that stops being read looks identical to a healthy drive unless
+              this fires.
+
     - name: smartctl-exporter.rules
       rules:
-        - alert: SmartDeviceHighTemperature
-          annotations:
-            summary: Mounted drive {{ $labels.device }} on device {{
-              $labels.instance }} has a temperature higher than 65°C.
-          expr: smartctl_device_temperature > 65
-          for: 15m
-          labels:
-            severity: critical
+        # Every metric name here was confirmed present in the exporter's own /metrics output on the
+        # host before being referenced. The previous version of this file also used
+        # `smartctl_device_status`, which smartctl_exporter v0.15.0 does not emit at all - that
+        # clause could never be true and contributed nothing to the alert.
+
         - alert: SmartDeviceTestFailed
-          annotations:
-            summary: Mounted drive {{ $labels.device }} on device {{
-              $labels.instance }} did not pass its SMART test.
-          expr: |
-            (
-              smartctl_device_smart_status != 1
-            or
-              smartctl_device_status != 1
-            )
+          expr: smartctl_device_smart_status != 1
           for: 15m
           labels:
             severity: critical
-        - alert: SmartDeviceCriticalWarning
           annotations:
-            summary: Mounted drive {{ $labels.device }} on device {{
-              $labels.instance }} is in a critical state.
+            summary: >-
+              Drive {{ $labels.device }} on {{ $labels.instance }} did not pass its SMART
+              self-assessment. Treat as an imminent failure: confirm the backup, then replace.
+
+        - alert: SmartDeviceCriticalWarning
           expr: smartctl_device_critical_warning != 0
           for: 15m
           labels:
-            severity:
-              critical
-              #
-              # https://github.com/prometheus-community/helm-charts/blob/main/charts/prometheus-smartctl-exporter/rules/rules.txt
-              #
+            severity: critical
+          annotations:
+            summary: >-
+              NVMe {{ $labels.device }} on {{ $labels.instance }} reports critical_warning
+              {{ $value }} (bitmask: 1 spare below threshold, 2 temperature over limit, 3 reliability
+              degraded through internal hardware error, 4 read-only mode, 8 volatile backup failed).
+
         - alert: SmartDeviceMediaErrors
-          annotations:
-            summary: Mounted drive {{ $labels.device }} on device {{
-              $labels.instance }} has media errors.
           expr: smartctl_device_media_errors != 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: >-
+              Drive {{ $labels.device }} on {{ $labels.instance }} has unrecoverable media errors -
+              data it could not read back even after ECC and retry.
+
+        - alert: SmartDeviceEnduranceExceeded
+          # NVMe wear indicator. Past 100% the warranty endurance rating is consumed; failure
+          # becomes a matter of time, not a defect.
+          expr: smartctl_device_percentage_used >= 100
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              NVMe {{ $labels.device }} on {{ $labels.instance }} has used {{ $value }}% of its
+              rated write endurance. Plan replacement while it still passes SMART.
+
+        - alert: SmartDeviceAvailableSpareUnderThreshold
+          expr: smartctl_device_available_spare_threshold > smartctl_device_available_spare
           for: 15m
           labels:
             severity: critical
-        - alert: SmartDeviceAvailableSpareUnderThreadhold
           annotations:
-            summary:
-              Device {{ $labels.device }} on instance {{ $labels.instance }}
-              is under available spare threashold.
-          expr: smartctl_device_available_spare_threshold >
-            smartctl_device_available_spare
+            summary: >-
+              NVMe {{ $labels.device }} on {{ $labels.instance }} has spare capacity
+              {{ $value }}% below its threshold - the drive has consumed its reserve of spare blocks.
+
+        - alert: SmartDeviceHighTemperature
+          # temperature_type is required: the same metric also carries critical_limit_max and
+          # op_limit_max, which are constants (85 for this drive). Without the filter, a perfectly
+          # cool drive's own temperature limit satisfies "> 65" and the alert is permanently on.
+          expr: smartctl_device_temperature{temperature_type="current"} > 65
           for: 15m
           labels:
-            severity: critical
-        - alert: SmartDeviceInterfaceSlow
+            severity: warning
           annotations:
-            summary:
-              Device {{ $labels.device }} on instance {{ $labels.instance }}
-              interface is slower then it should be.
+            summary: >-
+              Drive {{ $labels.device }} on {{ $labels.instance }} is running at {{ $value }}C.
+
+        - alert: SmartDeviceReallocatedSectors
+          # Reallocated_Sector_Ct is ATA-only, so it arrives as an attribute rather than a named
+          # metric. Any non-zero value means the drive has retired sectors; it never goes down.
           expr: |
-            smartctl_device_interface_speed{speed_type="current"} != on(device, instance, namespace, pod) smartctl_device_interface_speed{speed_type="max"}
-          for: 15m
+            smartctl_device_attribute{attribute_id="5", attribute_value_type="raw"} > 0
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              Drive {{ $labels.device }} on {{ $labels.instance }} has {{ $value }} reallocated
+              sectors. Acceptable in small stable numbers; the growing-rate alert is the one that
+              matters.
+
+        - alert: SmartDeviceReallocatedSectorsGrowing
+          expr: |
+            increase(smartctl_device_attribute{attribute_id="5", attribute_value_type="raw"}[24h]) > 0
+          for: 1h
           labels:
             severity: critical
+          annotations:
+            summary: >-
+              Drive {{ $labels.device }} on {{ $labels.instance }} reallocated {{ $value | humanize }}
+              new sectors in the last day. Active surface degradation in progress.
+
+        - alert: SmartDeviceInterfaceSpeedDegraded
+          # A SATA link that negotiates below its maximum is usually a cable, backplane or port
+          # problem: it will not corrupt data but it will make a resilver take several times longer.
+          expr: |
+            smartctl_device_interface_speed{speed_type="current"}
+              != on(device) smartctl_device_interface_speed{speed_type="max"}
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              Drive {{ $labels.device }} on {{ $labels.instance }} is negotiating below its maximum
+              interface speed ({{ $value | humanize1024 }}bit/s current). Check the cable and port
+              before a pool resilver is needed.
