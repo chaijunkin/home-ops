@@ -1,0 +1,189 @@
+---
+- name: Install and run smartctl_exporter on Proxmox controllers
+  hosts: proxmox:controllers
+  become: true
+  # The drives that can actually fail are on the hypervisor, not on the cluster node. k8s-0 is a
+  # KVM guest and its virtual disks answer SMART with "Read Device Identity failed: scsi error
+  # unsupported scsi opcode", so a DaemonSet here would export nothing and every rule written
+  # against it would read healthy forever. See the 2026-11-21 incident log, steps 044 and 046.
+  vars:
+    smartctl_exporter_version: "0.15.0"
+    smartctl_exporter_arch: "linux-amd64"
+    smartctl_exporter_tarball: "smartctl_exporter-{{ smartctl_exporter_version }}.{{ smartctl_exporter_arch }}.tar.gz"
+    smartctl_exporter_url: "https://github.com/prometheus-community/smartctl_exporter/releases/download/v{{ smartctl_exporter_version }}/{{ smartctl_exporter_tarball }}"
+    # Pinned deliberately: this binary runs as root and shells out to /usr/sbin/smartctl.
+    smartctl_exporter_sha256: "32ff269f2ca5708e2aa8209c715192efcc32f87bd575cae50a76d391a484976e"
+    install_dir: /usr/local/bin
+    service_port: 9633
+    smartctl_bin: /usr/sbin/smartctl
+
+    # Explicit device list, and explicitly NOT auto-scanned.
+    #
+    # `smartctl --scan` on this host reports every SATA disk as "-d scsi", and smartctl_exporter
+    # passes that type straight through as --device=scsi. Measured on pve: with -d scsi each SATA
+    # disk returns 0 ATA attributes, no Reallocated_Sector_Ct, temperature 0 and health null. With
+    # -d sat the same disk returns 14-24 attributes with real values - including reallocated-sector
+    # counts that nothing was reporting anywhere. Auto-scan would therefore have produced a
+    # healthy-looking dashboard over seven disks that were never actually read.
+    #
+    # Consequence to remember: listing devices disables the exporter's rescan, so a disk added to
+    # this host stays unmonitored until this list is updated. SmartDeviceCountDropped in
+    # prometheusrule.yaml is what catches that, so the gap cannot be silent.
+    smartctl_devices:
+      - "/dev/sda;sat" # Samsung 850 EVO 500GB - holds /mnt/pve/vm-store (k8s-0 secondary disk)
+      - "/dev/sdb;sat" # Kingston SSDNow 60GB - pve host OS (LVM pv /dev/sdb3)
+      - "/dev/sdc;sat" # Seagate Exos 28TB - zpool raidz1-0
+      - "/dev/sdd;sat" # Seagate BaraCuda 4TB - tank mirror-0
+      - "/dev/sde;sat" # Seagate Exos 28TB - zpool raidz1-0
+      - "/dev/sdf;sat" # Seagate BaraCuda 4TB - tank mirror-0
+      - "/dev/sdg;sat" # Seagate Exos 28TB - zpool raidz1-0
+      - "/dev/nvme0;nvme" # Samsung 970 EVO Plus 1TB - pool "fast", single disk, holds VM disks
+    expected_device_count: "{{ smartctl_devices | length }}"
+
+  tasks:
+    - name: Ensure smartmontools is installed (exporter requires >= 7.0 for JSON output)
+      ansible.builtin.apt:
+        name:
+          - smartmontools
+        state: present
+        update_cache: true
+
+    - name: Check whether the pinned exporter is already installed
+      ansible.builtin.command: "{{ install_dir }}/smartctl_exporter --version"
+      register: installed_exporter
+      changed_when: false
+      failed_when: false
+
+    - name: Create temporary directory for download
+      ansible.builtin.file:
+        path: /tmp/smartctl_exporter
+        state: directory
+        mode: "0755"
+
+    - name: Download smartctl_exporter tarball
+      ansible.builtin.get_url:
+        url: "{{ smartctl_exporter_url }}"
+        dest: "/tmp/smartctl_exporter/{{ smartctl_exporter_tarball }}"
+        checksum: "sha256:{{ smartctl_exporter_sha256 }}"
+        mode: "0644"
+      when: installed_exporter.rc != 0 or smartctl_exporter_version not in (installed_exporter.stderr | default(""))
+
+    - name: Extract smartctl_exporter
+      ansible.builtin.unarchive:
+        src: "/tmp/smartctl_exporter/{{ smartctl_exporter_tarball }}"
+        dest: /tmp/smartctl_exporter
+        remote_src: true
+
+    - name: Install smartctl_exporter binary
+      ansible.builtin.copy:
+        src: "/tmp/smartctl_exporter/smartctl_exporter-{{ smartctl_exporter_version }}.{{ smartctl_exporter_arch }}/smartctl_exporter"
+        dest: "{{ install_dir }}/smartctl_exporter"
+        mode: "0755"
+        remote_src: true
+      notify: restart smartctl_exporter
+
+    # Reading SMART means opening /dev/sd* raw. The node_exporter unit runs as the unprivileged
+    # "prometheus" user; that is fine for /proc but it cannot open a block device, and smartmontools
+    # would answer with permission errors that the exporter turns into a missing series rather than a
+    # failure. Root is the documented way to run this exporter (README: sudo ./smartctl_exporter).
+    - name: Create systemd service for smartctl_exporter
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/smartctl_exporter.service
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=Prometheus SMART (smartctl) Exporter
+          Wants=network-online.target
+          After=network-online.target
+
+          [Service]
+          Type=simple
+          User=root
+          Group=root
+          ExecStart={{ install_dir }}/smartctl_exporter \
+            --web.listen-address=0.0.0.0:{{ service_port }} \
+            --smartctl.path={{ smartctl_bin }} \
+            --smartctl.interval=120s \
+            {% for dev in smartctl_devices %}--smartctl.device={{ dev }} \
+            {% endfor %}--log.level=info
+          Restart=on-failure
+          RestartSec=10
+
+          [Install]
+          WantedBy=multi-user.target
+      notify: restart smartctl_exporter
+
+    - name: Reload systemd
+      ansible.builtin.systemd:
+        daemon_reload: true
+
+    - name: Enable and start smartctl_exporter
+      ansible.builtin.systemd:
+        name: smartctl_exporter
+        enabled: true
+        state: started
+
+    - name: Wait for smartctl_exporter to be reachable
+      ansible.builtin.wait_for:
+        host: 127.0.0.1
+        port: "{{ service_port }}"
+        timeout: 30
+
+    # This is the assertion the first attempt was missing. "Unit is active" is not success; the
+    # exporter is happy to run while every device read fails, and Prometheus reads an absent series
+    # as "nothing to alert on" rather than as a problem.
+    - name: Read /metrics from the exporter
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ service_port }}/metrics"
+        return_content: true
+      register: exporter_metrics
+      retries: 5
+      delay: 10
+      until: "'smartctl_device_smart_status' in exporter_metrics.content"
+
+    # Count from the response already fetched above rather than shelling out again: ansible.builtin
+    # command does not run a shell, so a pipe in that task was handed to curl as a literal argument
+    # and failed with rc=6 while the exporter was in fact healthy.
+    - name: Fail loudly if any configured device is not reporting
+      ansible.builtin.assert:
+        that:
+          - device_reported | int == expected_device_count | int
+        fail_msg: >
+          smartctl_exporter serves series for {{ device_reported }} devices but
+          {{ expected_device_count }} are configured. A disk that silently stops reporting reads
+          as healthy, so this is not a warning.
+        success_msg: "All {{ expected_device_count }} devices report SMART health."
+      vars:
+        device_reported: >-
+          {{ exporter_metrics.content | regex_findall('smartctl_device_smart_status\{device="([^"]+)"') | unique | length }}
+
+    - name: Show the health the exporter actually sees
+      ansible.builtin.set_fact:
+        smart_health: >-
+          {{ exporter_metrics.content | regex_findall('smartctl_device_smart_status\{device="([^"]+)"\} (\S+)') }}
+        smart_worst_temps: >-
+          {{ exporter_metrics.content | regex_findall('smartctl_device_temperature\{device="([^"]+)",temperature_type="current"\} (\S+)') }}
+        smart_endurance: >-
+          {{ exporter_metrics.content | regex_findall('smartctl_device_percentage_used\{device="([^"]+)"\} (\S+)') }}
+        smart_critical_warning: >-
+          {{ exporter_metrics.content | regex_findall('smartctl_device_critical_warning\{device="([^"]+)"\} (\S+)') }}
+
+    - name: Debug exporter health
+      ansible.builtin.debug:
+        msg:
+          - "SMART pass/fail (device, status): {{ smart_health }}"
+          - "temperature C (device, temp)   : {{ smart_worst_temps }}"
+          - "endurance % used (nvme only)   : {{ smart_endurance }}"
+          - "critical_warning (nvme only)   : {{ smart_critical_warning }}"
+
+    - name: Clean up the download directory
+      ansible.builtin.file:
+        path: /tmp/smartctl_exporter
+        state: absent
+
+  handlers:
+    - name: restart smartctl_exporter
+      ansible.builtin.systemd:
+        name: smartctl_exporter
+        state: restarted
+        daemon_reload: true
