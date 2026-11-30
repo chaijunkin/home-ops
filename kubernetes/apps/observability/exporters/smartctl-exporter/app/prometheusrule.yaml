@@ -14,31 +14,52 @@ spec:
         # absent_over_time rather than absent() because the scrape interval is 5m and a bare
         # absent() with a for: longer than one scrape interval can never settle - that is the exact
         # bug fixed in home-ops #2610, where a 60m target against the ~5m staleness lookback kept
-        # resetting the pending period forever. 20m is four scrapes.
+        # resetting the pending period forever.
+        #
+        # Aggregated per instance rather than evaluated once over all of smartctl_devices, because
+        # this alert now covers two hosts (pve and strix-halo). absent_over_time returns nothing
+        # while ANY matching series exists, so a single global rule would stay silent for hours
+        # after one host's exporter died, as long as the other kept reporting. The left arm is the
+        # set of instances that were reporting 20-30m ago, the right arm those reporting in the
+        # last 10m: what is left is a host that stopped. Both arms use a window rather than an
+        # instant query so a scrape that lands a few seconds late cannot empty the right arm.
         - alert: SmartExporterAbsent
-          expr: absent_over_time(smartctl_devices[20m])
+          expr: |
+            max by (instance) (max_over_time(smartctl_devices[10m] offset 20m))
+              unless
+            max by (instance) (max_over_time(smartctl_devices[10m]))
           for: 10m
           labels:
             severity: critical
           annotations:
             summary: >-
-              smartctl_exporter on the Proxmox host is not reporting. Every disk-health alert below
-              depends on it, so disk health is currently unknown rather than good. Check
-              `systemctl status smartctl_exporter` on pve.
+              smartctl_exporter on {{ $labels.instance }} has stopped reporting. Every disk-health
+              alert below depends on it, so disk health there is currently unknown rather than
+              good. Sources: pve runs it from
+              infrastructure/ansible/playbooks/smartctl-exporter.yaml (`systemctl status
+              smartctl_exporter`), strix-halo from infrastructure/nixos/strix-halo/configuration.nix
+              (`systemctl status prometheus-smartctl-exporter`).
 
         - alert: SmartDeviceNotReporting
           # The exporter states how many devices it was configured with; if fewer produce a health
           # series, one of them is being skipped. Deliberately self-referential instead of
-          # hardcoding a count, so adding a disk to the Ansible device list cannot make this stale.
-          expr: smartctl_devices - count(smartctl_device_smart_status) > 0
+          # hardcoding a count, so adding a disk to a device list cannot make this stale.
+          #
+          # count by (instance) with an explicit on(instance) match: a bare count() collapsed every
+          # host into one scalar, and subtracting that per-host count from each host's own
+          # smartctl_devices went negative as soon as a second host appeared (pve expects 8, the
+          # scalar was 9, so 8 - 9 is never > 0). That silently disarmed this alert for both hosts
+          # the moment strix-halo started reporting.
+          expr: |
+            smartctl_devices - on(instance) count by (instance) (smartctl_device_smart_status) > 0
           for: 15m
           labels:
             severity: critical
           annotations:
             summary: >-
-              smartctl_exporter expects {{ $value | humanize }} more device(s) than are reporting
-              SMART status. A drive that stops being read looks identical to a healthy drive unless
-              this fires.
+              smartctl_exporter on {{ $labels.instance }} expects {{ $value | humanize }} more
+              device(s) than are reporting SMART status. A drive that stops being read looks
+              identical to a healthy drive unless this fires.
 
     - name: smartctl-exporter.rules
       rules:
@@ -140,9 +161,15 @@ spec:
         - alert: SmartDeviceInterfaceSpeedDegraded
           # A SATA link that negotiates below its maximum is usually a cable, backplane or port
           # problem: it will not corrupt data but it will make a resilver take several times longer.
+          #
+          # on(instance, device), not on(device): kernel device names are only unique per machine,
+          # and pve's boot NVMe (Samsung 970 EVO Plus) and strix-halo's NVMe (WD Blue SN5100) are
+          # both nvme0. Matching on device alone puts two series on each side of the same key, so
+          # the comparison either pairs pve's current speed against strix's maximum or fails the
+          # whole rule with a many-to-many match error.
           expr: |
             smartctl_device_interface_speed{speed_type="current"}
-              != on(device) smartctl_device_interface_speed{speed_type="max"}
+              != on(instance, device) smartctl_device_interface_speed{speed_type="max"}
           for: 1h
           labels:
             severity: warning
