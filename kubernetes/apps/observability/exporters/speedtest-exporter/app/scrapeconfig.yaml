@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=https://crd.cloudjur.com/monitoring.coreos.com/scrapeconfig_v1alpha1.json
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: &name speedtest-exporter-strix
+spec:
+  # Second WAN vantage point: strix-halo, on different hardware and a different network path
+  # from the in-cluster exporter. Its whole purpose is to separate "the cluster's own network is
+  # broken" from "the internet is broken", which a single measurement point cannot do - see
+  # infrastructure/nixos/strix-halo/configuration.nix for the container that serves this.
+  #
+  # A ScrapeConfig rather than a ServiceMonitor because the target is outside the cluster, so
+  # there is no Service to select. Same reason pve's SMART source uses one.
+  staticConfigs:
+    - targets:
+        - 192.168.1.149:9798
+  metricsPath: /metrics
+  # 60m matches the in-cluster ServiceMonitor: each test saturates the link for ~30s and moves
+  # 2-3 GB, so this is a trend signal, not a real-time one. 2m timeout because the exporter runs
+  # the test synchronously inside the scrape.
+  scrapeInterval: 60m
+  scrapeTimeout: 2m
+  relabelings:
+    # The suffix is load-bearing. The in-cluster source's instance is a pod IP that changes on
+    # every restart, so job is the only stable way to tell the two apart, and SpeedtestExporterAbsent
+    # and SpeedtestExporterAbsentStrix each assert on one of them (a single rule over both would
+    # go silent when just one source dies). It still matches the job=~".*speedtest-exporter.*"
+    # the four threshold alerts use, so those cover both sites with no change.
+    - action: replace
+      targetLabel: job
+      replacement: *name

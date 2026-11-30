@@ -93,7 +93,32 @@
     port = 9100;
   };
 
-  networking.firewall.allowedTCPPorts = [ 9100 8081 8188 8732 8741 8742 8743 8744 8745 8746 ];
+  # SMART for this host's own NVMe. Nothing was ever alerting on it: node_exporter's hwmon
+  # collector reports board sensors, not the drive's wear, spare-reserve or media errors.
+  #
+  # Scraped directly by the cluster, the same way pve's is
+  # (kubernetes/apps/observability/exporters/smartctl-exporter/app/scrapeconfig.yaml), rather than
+  # pushed through the Alloy agent below. Deliberate: the push path puts two hops and a shared
+  # remote-write queue between the drive and the alert, and `up` on that path reports the agent's
+  # opinion rather than the cluster's. A direct scrape makes "the exporter is up but its data never
+  # arrived" impossible, which is the exact failure a disk-health alert must not have.
+  #
+  # The device list is explicit rather than autodiscovered because zram0 (swap) and sr0
+  # (the optical drive) answer SMART queries with errors, which would arrive as drives that
+  # always fail their health check. Listing devices also disables the exporter's periodic
+  # rescan, which is the right trade here: a disk added later must be added below, and
+  # SmartDeviceNotReporting catches the gap if that is forgotten.
+  services.prometheus.exporters.smartctl = {
+    enable = true;
+    listenAddress = "0.0.0.0";
+    port = 9633;
+    devices = [ "/dev/nvme0" ]; # WD Blue SN5100 2TB - the only real disk on this host
+  };
+
+  # 9633 (SMART) and 9798 (WAN speedtest) join 9100 here: all three are read-only metrics
+  # endpoints on the same trusted LAN the cluster already probes this host's inference ports on,
+  # and the cluster's Prometheus is the only thing that needs them.
+  networking.firewall.allowedTCPPorts = [ 9100 8081 8188 8732 8741 8742 8743 8744 8745 8746 9633 9798 ];
   
   # Ensure your personal SSH key is authorized so you can log in after installation!
   users.users.root.openssh.authorizedKeys.keys = [
@@ -514,6 +539,28 @@
         "--cap-add=SYS_RAWIO"
         "--group-add=keep-groups"
       ];
+    };
+
+    # Second WAN vantage point, on purpose the same image the cluster runs
+    # (kubernetes/apps/observability/exporters/speedtest-exporter) rather than the
+    # services.prometheus.exporters.speedtest nixpkgs offers. That module builds the
+    # danopstech/podocarp exporter, which emits speedtest_download_speed_Bps and
+    # speedtest_latency_seconds - different names *and* different units from the
+    # speedtest_download_bits_per_second / speedtest_ping_latency_milliseconds the alerts and
+    # dashboard 13665 use, and no jitter metric at all. Relabelling cannot convert values, so
+    # matching the image is what makes the two measurement points comparable and the existing
+    # thresholds cover both without a parallel rule set.
+    #
+    # Digest-pinned per the repo's image-pinning rule. The exporter listens on 9798 unless
+    # SPEEDTEST_PORT says otherwise (src/exporter.py), and the image declares no EXPOSE, so the
+    # container side of the mapping is written out.
+    #
+    # Published on all interfaces and scraped by the cluster directly, for the reason given on
+    # the smartctl exporter above: the Alloy push path is not a source of record.
+    containers."speedtest-exporter" = {
+      image = "ghcr.io/miguelndecarvalho/speedtest-exporter@sha256:f1064d49124c7fc45faabb87c6c876a2fd04e92b3dc14d4b871301217ba30fed";
+      autoStart = true;
+      ports = [ "9798:9798" ];
     };
   };
 

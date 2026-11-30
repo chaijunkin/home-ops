@@ -12,6 +12,11 @@ spec:
   staticConfigs:
     - targets:
         - 10.10.30.10:9633
+        # strix-halo's NVMe, from the smartctl exporter declared in
+        # infrastructure/nixos/strix-halo/configuration.nix. Both hosts share this one job so
+        # every rule below is written per-instance; the addresses are stable on both, unlike the
+        # speedtest sources, which is why those are separated by job instead.
+        - 192.168.1.149:9633
   metricsPath: /metrics
   # scrapeInterval, not interval: this cluster's ScrapeConfig CRD (monitoring.coreos.com/v1alpha1)
   # has no `interval` property, and kubeconform -strict rejects it. The operator field is
