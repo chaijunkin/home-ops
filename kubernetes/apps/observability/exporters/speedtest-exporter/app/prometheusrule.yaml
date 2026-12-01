@@ -7,25 +7,62 @@ spec:
   groups:
     - name: speedtest-exporter.rules
       rules:
+        # Two rules rather than one, because a single absent-style assertion over
+        # job=~".*speedtest-exporter.*" cannot see a source disappear while another source of
+        # the same job family still reports: absent_over_time returns nothing as long as ANY
+        # series matches, and once the dead source's last sample ages out of the window its
+        # series stops existing, so max_over_time goes quiet instead of firing. With pve and
+        # strix both reporting, either one dying alone would have been silent. Each source is
+        # therefore asserted on its own selector.
+        #
+        # 130m windows because the exporter is scraped every 60m and Prometheus drops a series
+        # from instant queries ~5m after its last sample: the previous
+        # `absent(up{...} == 1) for: 75m` was true for ~55m of every hour on a healthy target
+        # (measured 2026-11-26: 2640 of 2880 evaluations pending, zero firing). Range windows
+        # are not subject to that lookback. Both arms are needed - absent_over_time cannot see
+        # a target that answers with up=0, max_over_time cannot see one that stopped producing
+        # samples. Same reasoning as home-ops #2610, applied per source.
         - alert: SpeedtestExporterAbsent
           annotations:
-            description: Speedtest Exporter has had no successful scrape for 130
-              minutes. It is scraped hourly, so this means two checks were missed.
-            summary: Speedtest Exporter is down.
-          # The ServiceMonitor scrapes every 60m and Prometheus drops a series from instant queries
-          # ~5m after its last sample, so the previous `absent(up{...} == 1)` was true for ~55m of
-          # every hour on a healthy exporter: 2640 of 2880 evaluations were pending over 24h with zero
-          # firing (measured 2026-11-26). That `for: 75m` was the only thing keeping it from firing
-          # hourly, and lowering it would have turned the artefact into a false page.
-          # Range windows are not subject to that lookback, and 130m spans more than one scrape. Both
-          # arms are needed: absent_over_time cannot see a target that answers with up=0, and
-          # max_over_time cannot see a target that stopped producing samples. Verified live against
-          # the running Prometheus: empty while healthy, 1 when the target disappears.
+            description:
+              The in-cluster Speedtest Exporter has had no successful scrape for
+              130 minutes. It is scraped hourly, so two checks were missed.
+            summary: Speedtest Exporter (in-cluster) is down.
+          # Anchored at the end of the string so it still matches whatever job name the
+          # ServiceMonitor generates (observed: speedtest-exporter) while excluding the
+          # strix-halo source below, which has the same prefix.
           expr: |
-            absent_over_time(up{job=~".*speedtest-exporter.*"}[130m])
+            absent_over_time(up{job=~".*speedtest-exporter"}[130m])
               or
-            max_over_time(up{job=~".*speedtest-exporter.*"}[130m]) == 0
+            max_over_time(up{job=~".*speedtest-exporter"}[130m]) == 0
           for: 0m
+          labels:
+            severity: critical
+        - alert: SpeedtestExporterAbsentStrix
+          annotations:
+            description:
+              The speedtest exporter on strix-halo has had no successful scrape
+              for over three hours (a 130m window plus a 75m pending period, sized for its
+              hourly interval). This is the second WAN measurement point, the one that runs on
+              different hardware from the cluster, so without it a pve-local network problem
+              and a WAN problem look identical again.
+            summary: >-
+              Strix Halo speedtest source is down. Check `systemctl status
+              podman-speedtest-exporter` on strix-halo.
+          # Exact match: this job label is set by this repo, in the ScrapeConfig next to this file,
+          # not by a controller.
+          #
+          # for: 75m rather than 0m. Prometheus delays a target's first scrape by a random delay of
+          # up to one scrape interval, and this interval is 60m, so after the ScrapeConfig lands the
+          # job legitimately has no samples for up to an hour. With for: 0m that window is a
+          # guaranteed page on a healthy new source. 75m also means a real outage needs roughly
+          # three missed hourly checks before it fires, which is the right sensitivity for a source
+          # that exists to disambiguate the in-cluster one.
+          expr: |
+            absent_over_time(up{job="speedtest-exporter-strix"}[130m])
+              or
+            max_over_time(up{job="speedtest-exporter-strix"}[130m]) == 0
+          for: 75m
           labels:
             severity: critical
         - alert: SpeedtestSlowInternetDownload

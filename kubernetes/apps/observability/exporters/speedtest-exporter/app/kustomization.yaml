@@ -5,4 +5,5 @@ resources:
   - ./grafanadashboard.yaml
   - ./helmrelease.yaml
   - ./prometheusrule.yaml
+  - ./scrapeconfig.yaml
   - ./servicemonitor.yaml
