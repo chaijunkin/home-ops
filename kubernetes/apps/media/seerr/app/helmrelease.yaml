@@ -29,7 +29,7 @@ spec:
           app:
             image:
               repository: ghcr.io/seerr-team/seerr
-              tag: develop@sha256:0a90e827c20997aedbce597d78cc5bb3b0852e9de61d73ea2cc41c70d4ae3fca
+              tag: develop@sha256:70c6e7c9119d1675b666cf2441f8a8e357cf34fe4a0a1dfd1126cc27d330109d
             env:
               TZ: Asia/Kuala_Lumpur
               LOG_LEVEL: info
