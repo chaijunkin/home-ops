@@ -62,6 +62,7 @@ includes:
     optional: true
   fly: .taskfiles/fly/tasks.yaml
   github: .taskfiles/github/tasks.yaml
+  adoption: .taskfiles/Adoption/Taskfile.yaml
 
 tasks:
   default:
