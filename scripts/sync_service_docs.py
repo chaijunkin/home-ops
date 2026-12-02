@@ -192,7 +192,7 @@ APP_KNOWLEDGE: dict[str, tuple[str, str, str]] = {
                "Self-hosted library server for comics, books and manga."),
     "komga": ("https://github.com/gotson/komga", "",
               "Media server for comics, manga and magazines."),
-    "maintainerr": ("https://github.com/jorenn92/Maintainerr", "",
+    "maintainerr": ("https://github.com/Maintainerr/Maintainerr", "",
                     "Automated media cleanup rules for Plex/*arr."),
     "neko": ("https://github.com/m1k1o/neko", "",
              "Shared virtual browser (watch together) with Firefox."),
