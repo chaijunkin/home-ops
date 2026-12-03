@@ -19,14 +19,17 @@ spec:
       strategy: rollback
       retries: 1
   values:
-    defaultPodOptions:
-      annotations:
-        k8s.v1.cni.cncf.io/networks: |-
-          [{
-            "name": "vpn",
-            "namespace": "network",
-            "ips": ["10.10.31.16/24"]
-          }]
+    # VPN_SERVICES (VLAN 31) has had no egress through the Proton exit since 2026-11-21: the tunnel
+    # keys with the peer but forwards nothing, so every fetch to api.hardcover.app timed out. Attached
+    # again once the exit works and the VLAN-31 -> VPN MSS clamp exists (pod net1 is 1500, wg2 is 1420).
+    # defaultPodOptions:
+    #   annotations:
+    #     k8s.v1.cni.cncf.io/networks: |-
+    #       [{
+    #         "name": "vpn",
+    #         "namespace": "network",
+    #         "ips": ["10.10.31.16/24"]
+    #       }]
     controllers:
       shelfmark:
         pod:
