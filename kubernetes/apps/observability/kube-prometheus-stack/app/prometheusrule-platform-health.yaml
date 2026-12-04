@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=https://crd.cloudjur.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: platform-health-alerts
+  namespace: observability
+spec:
+  groups:
+    - name: platform.health.rules
+      rules:
+        - alert: KubeContainerRestartChurn
+          expr: |
+            sum by (namespace, pod, container) (
+              increase(kube_pod_container_status_restarts_total[30m])
+            ) >= 4
+          for: 5m
+          annotations:
+            summary: Container {{ $labels.namespace }}/{{ $labels.pod }} ({{ $labels.container }}) restart churn
+            description: Container {{ $labels.container }} in {{ $labels.namespace }}/{{ $labels.pod }} restarted {{ printf "%.0f" $value }} times in the last 30 minutes.
+          labels:
+            severity: warning
+        - alert: FluxReconciliationStuck
+          expr: |
+            max by (exported_namespace, name, kind) (
+              gotk_reconcile_condition{type="Ready", status="False"}
+            ) == 1
+          for: 20m
+          annotations:
+            summary: Flux {{ $labels.kind }} {{ $labels.exported_namespace }}/{{ $labels.name }} is NotReady
+            description: Flux {{ $labels.kind }} {{ $labels.exported_namespace }}/{{ $labels.name }} has been Ready=False for over 20 minutes.
+          labels:
+            severity: warning
+        - alert: PersistentVolumeClaimNotBound
+          expr: |
+            kube_persistentvolumeclaim_status_phase{phase!="Bound"} == 1
+          for: 15m
+          annotations:
+            summary: PVC {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} is {{ $labels.phase }}
+            description: PersistentVolumeClaim {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} has been in phase {{ $labels.phase }} for more than 15 minutes.
+          labels:
+            severity: warning

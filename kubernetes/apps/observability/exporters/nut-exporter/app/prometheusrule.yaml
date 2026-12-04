@@ -8,15 +8,15 @@ spec:
   groups:
     - name: nut-exporter
       rules:
-        # - alert: NutExporterAbsent
-        #   annotations:
-        #     description: NUT Exporter has disappeared from Prometheus target discovery.
-        #     summary: NUT Exporter is down.
-        #   expr: |
-        #     absent(up{job=~".*nut-exporter.*"} == 1)
-        #   for: 5m
-        #   labels:
-        #     severity: critical
+        - alert: NutExporterAbsent
+          annotations:
+            description: NUT Exporter has disappeared from Prometheus target discovery.
+            summary: NUT Exporter is down.
+          expr: |
+            absent(up{job=~".*nut-exporter.*"} == 1)
+          for: 5m
+          labels:
+            severity: critical
         - alert: UpsOnBattery
           annotations:
             description: UPS {{ $labels.ups }} has lost power and is running on
@@ -24,9 +24,9 @@ spec:
             summary: UPS is running on battery.
           expr: |
             network_ups_tools_ups_status{flag="OB"} == 1
-          for: 10s
+          for: 2m
           labels:
-            severity: critical
+            severity: warning
         - alert: UpsLowRuntime
           annotations:
             description:
@@ -44,11 +44,10 @@ spec:
             severity: critical
         - alert: UpsShuttingDown
           annotations:
-            description: UPS {{ $labels.ups }} battery is low and the system is
-              getting ready to shutdown.
-            summary: UPS battery is low.
+            description: UPS {{ $labels.ups }} reported Low Battery (LB) or Forced Shutdown (FSD) and staged shutdown is triggered.
+            summary: UPS shutting down.
           expr: |
-            network_ups_tools_ups_status{flag="OB"} == 1
+            network_ups_tools_ups_status{flag=~"LB|FSD"} == 1
           for: 5s
           labels:
             severity: critical
