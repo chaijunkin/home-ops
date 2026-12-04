@@ -179,7 +179,7 @@
 
   virtualisation.oci-containers = {
     containers."qwen38-flash-next" = {
-      image = "ghcr.io/gufo-org/toolboxes/gufo-runtime:0.30.0";
+      image = "ghcr.io/gufo-org/toolboxes/gufo-runtime:0.40.0@sha256:5879bce86eafb25d8fcd2e60098461487b44084f5d31fd932ebf772038e7afec";
       autoStart = true;
       ports = [ "8732:8080" ];
       volumes = [
@@ -195,14 +195,50 @@
         "--model" "/models/Qwen3.8-Flash-Next-UD-Q4_K_XL-00001-of-00004.gguf"
         "--mmproj" "/models/mmproj-BF16.gguf"
         "--served-model-name" "qwen3.8-flash-next"
-        "--speculative" "mtp"
-        "--mtp-model" "/models/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf"
+        "--speculative" "dflash2"
+        "--dflash-model" "/models/Qwen3.8-Flash-Next-DFlash2-Q4_K_M.gguf"
         "--cache-ram-bytes" "4294967296"
         "--cache-disk" "/models/cache"
         "--cache-disk-bytes" "17179869184"
         "--context" "200000"
         "--sessions" "2"
-        "--prefill-chunk" "2048"
+        "--max-pending" "16"
+        "--stall-timeout-ms" "90000"
+      ];
+      extraOptions = [
+        "--device=/dev/kfd"
+        "--device=/dev/dri"
+        "--group-add=keep-groups"
+        "--ipc=host"
+        "--ulimit=memlock=-1:-1"
+      ];
+    };
+
+    # Qwen4 35B-A3B (Gufo 0.40.0 built-in MTP head in GGUF).
+    # Stop podman-qwen38-flash-next before starting this container (combined weights exceed 128GB RAM).
+    containers."qwen4-35b-a3b" = {
+      image = "ghcr.io/gufo-org/toolboxes/gufo-runtime:0.40.0@sha256:5879bce86eafb25d8fcd2e60098461487b44084f5d31fd932ebf772038e7afec";
+      autoStart = false;
+      ports = [ "8741:8080" ];
+      volumes = [
+        "/var/lib/strix-halo-models:/models"
+      ];
+      environment = {
+        HSA_OVERRIDE_GFX_VERSION = "11.5.1";
+      };
+      cmd = [
+        "gufo" "serve" "llm"
+        "--host" "0.0.0.0"
+        "--port" "8080"
+        "--model" "/models/qwen4-35b-a3b/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf"
+        "--mmproj" "/models/qwen4-35b-a3b/mmproj-BF16.gguf"
+        "--served-model-name" "qwen4-35b-a3b"
+        "--speculative" "mtp"
+        "--cache-ram-bytes" "4294967296"
+        "--cache-disk" "/models/cache-q4"
+        "--cache-disk-bytes" "17179869184"
+        "--context" "200000"
+        "--sessions" "2"
         "--max-pending" "16"
         "--stall-timeout-ms" "90000"
       ];
@@ -624,6 +660,12 @@
         mv "mmproj-BF16.gguf.tmp" "mmproj-BF16.gguf"
       fi
 
+      # Download Qwen3.8 Flash Next DFlash2 draft model for Gufo 0.40.0+ speculative decoding
+      if [ ! -s "Qwen3.8-Flash-Next-DFlash2-Q4_K_M.gguf" ]; then
+        ${pkgs.curl}/bin/curl --retry 5 -C - -L -o "Qwen3.8-Flash-Next-DFlash2-Q4_K_M.gguf.tmp" "https://huggingface.co/incoai/Qwen3.8-Flash-Next-DFlash2-GGUF/resolve/main/Qwen3.8-Flash-Next-DFlash2-Q4_K_M.gguf"
+        mv "Qwen3.8-Flash-Next-DFlash2-Q4_K_M.gguf.tmp" "Qwen3.8-Flash-Next-DFlash2-Q4_K_M.gguf"
+      fi
+
       # Download Qwen3.8 Flash Next MTP draft model for speculative decoding
       if [ ! -s "mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf" ]; then
         ${pkgs.curl}/bin/curl --retry 5 -C - -L -o "mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf.tmp" "https://huggingface.co/unsloth/Qwen3.8-Flash-Next-GGUF/resolve/main/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf"
@@ -669,6 +711,7 @@
       hf download Qwen/Qwen3-TTS-12Hz-1.7B --local-dir Qwen3-TTS-12Hz-1.7B || true
       hf download Qwen/Qwen3-ASR-1.7B-hf --local-dir Qwen3-ASR-1.7B || true
       hf download Qwen/Qwen-Image-2.1 --local-dir Qwen-Image-2.1 || true
+      hf download unsloth/Qwen4-35B-A3B-GGUF --include "UD-Q4_K_XL/*" "mmproj-BF16.gguf" --local-dir qwen4-35b-a3b || true
       hf download unsloth/DeepSeek-V4-Flash-0731-GGUF --include "*UD-Q4_K_XL*" --local-dir . || true
       
       # Will silently fail and continue if a gated model requires authentication
@@ -705,6 +748,7 @@
     "d /var/lib/halogen-models 0755 root root -"
     "d /var/lib/strix-halo-models 0755 root root -"
     "d /var/lib/strix-halo-models/cache 0777 root root -"
+    "d /var/lib/strix-halo-models/cache-q4 0777 root root -"
     "d /var/lib/whisper-cache 0755 root root -"
     "d /var/lib/lemonade-tts-config 0777 root root -"
     "d /var/lib/lemonade-tts-cache 0777 root root -"

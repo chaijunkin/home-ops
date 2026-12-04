@@ -41,6 +41,7 @@ resources:
   # - ./qwen3-tts.yaml
 
   - ./qwen3.8-flash-next.yaml
+  - ./qwen4-35b-a3b.yaml
   - ./free-pool.yaml
   - ./implementation-pool.yaml
   - ./local-pool.yaml
