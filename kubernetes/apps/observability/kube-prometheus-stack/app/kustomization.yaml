@@ -8,6 +8,7 @@ resources:
     # - ./httproute.yaml
   - ./scrapeconfig.yaml
   - ./prometheusrule-linux-node.yaml
+  - ./prometheusrule-platform-health.yaml
 configMapGenerator:
   - name: alertmanager-config-tpl
     files:
