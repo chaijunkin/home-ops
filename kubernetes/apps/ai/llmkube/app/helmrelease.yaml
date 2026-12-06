@@ -15,8 +15,12 @@ spec:
       keep: true
     controllerManager:
       replicaCount: 1
+      # Keep enabled: the chart renders the leader-election Role when leader election OR the
+      # watch-canary is on, but its RoleBinding only when leader election is on. Turning this off
+      # orphaned the Role, so the watch-canary could not write its Lease and the manager failed its
+      # own liveness probe every 5m. Upstream gates: charts/llmkube templates/role.yaml, rolebinding.yaml.
       leaderElection:
-        enabled: false
+        enabled: true
       resources:
         requests:
           cpu: 10m
