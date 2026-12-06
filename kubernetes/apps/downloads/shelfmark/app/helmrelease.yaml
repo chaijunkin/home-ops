@@ -57,8 +57,18 @@ spec:
               - -b
               - 0.0.0.0:8084
               - shelfmark.main:app
+            envFrom:
+              # Optional until the Bitwarden item exists, so the Deployment still schedules
+              # if the ExternalSecret has not synced yet; search just keeps 401ing.
+              - secretRef:
+                  name: shelfmark-secret
+                  optional: true
             env:
               INGEST_DIR: /bookdrop
+              # ENV beats /config/settings.json (core/config.py get_for_user: "Deployment-level
+              # ENV values always win"), so the provider choice survives a PVC loss.
+              # The key itself comes from shelfmark-secret, never inline here.
+              HARDCOVER_ENABLED: "true"
             probes:
               liveness: &probe
                 enabled: true
