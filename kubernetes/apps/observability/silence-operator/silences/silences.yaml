@@ -113,4 +113,24 @@ spec:
       value: LinuxNodeHighMemoryUsage
     - name: instance
       value: 192.168.1.149:9100
+---
+# yaml-language-server: $schema=https://crd.cloudjur.com/observability.giantswarm.io/silence_v1alpha2.json
+# pve nvme0 is knowingly still in service on a drive that has given up: smart_status=0,
+# critical_warning=4 (reliability degraded), 116% of rated write endurance, peaks 83C against its own
+# 85C limit. Silenced by device, not by rule, so it cannot widen: SmartExporterAbsent carries no device
+# label and therefore never matches this silence, and sda-sdg on the same host keep every rule of their
+# own. Re-check this CR when the drive is swapped - it should go away with the old disk.
+apiVersion: observability.giantswarm.io/v1alpha2
+kind: Silence
+metadata:
+  name: pve-nvme0-known-failing-drive
+spec:
+  matchers:
+    - name: alertname
+      value: SmartDevice.*
+      matchType: =~
+    - name: instance
+      value: 10.10.30.10:9633
+    - name: device
+      value: nvme0
 
