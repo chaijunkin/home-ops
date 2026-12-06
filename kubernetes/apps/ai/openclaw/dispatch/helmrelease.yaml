@@ -18,7 +18,7 @@ spec:
           app:
             image:
               repository: ghcr.io/misospace/dispatch
-              tag: 0.5.76@sha256:dd0954a2e4a37af9b83b29fcb6f994f9da179bdbc0f15a17e74796bd9ce06a68
+              tag: 0.5.77@sha256:80658dffa9353eb38245f01bd46a20c5799dc3ab2d308bbee5cea560c8f62b56
             env:
               DISPATCH_EXCLUDED_LABELS: renovate
               DISPATCH_GROOMER_DRY_RUN: false
