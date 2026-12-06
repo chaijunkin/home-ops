@@ -7,4 +7,6 @@ resources:
   - ./smartctl-exporter/ks.yaml
   - ./speedtest-exporter/ks.yaml
   - ./opnsense-exporter/ks.yaml
+  - ./sabnzbd-exporter/ks.yaml
+  - ./scraparr/ks.yaml
     # - ./omada-exporter/ks.yaml
