@@ -79,3 +79,34 @@ spec:
               WireGuard peer {{ $labels.peer_name }} keeps re-keying but every egress probe through
               it is failing, so the provider has the tunnel up and is forwarding nothing. Check
               with the VPN provider before re-testing the firewall or the client config.
+        # The other failure mode, which the rule above cannot see. Measured 2026-12-07 with the exit
+        # dead: last handshake 2672 s and climbing (a healthy exit re-keys every ~2 min), wg2 still
+        # transmitting 29 B/s because the probes keep pushing, wg2 received 0 B/min, dpinger at
+        # loss=100%, both egress probes failing -- and VpnTunnelUpButNoReturn silent throughout,
+        # because its first arm demands a handshake younger than 300 s. That rule describes
+        # "re-keying, forwarding nothing"; this describes "not negotiating at all", and without it a
+        # stalled tunnel pages as a generic probe failure, so the search starts at the firewall again
+        # instead of at the peer config. Verified against live data: expression non-empty today, empty
+        # when negated to a fresh handshake, and each conjunct true on its own.
+        # `rate(...) > 0` is what makes the claim specific rather than tautological -- traffic is being
+        # encrypted into an interface with no session, i.e. the peer is refusing or gone, not merely
+        # idle. Same scoping discipline as above: unscoped, the wg1 road-warrior peers match instantly
+        # (Home_Wireguard_Family_Shared reports last_handshake 0, an age of ~499000 h), and if the wg2
+        # peer series disappeared entirely this expression would go vacuously false, which is exactly
+        # what VpnEgressTunnelAbsent in the opnsense-exporter coverage rules is for.
+        - alert: VpnTunnelStalledNoHandshake
+          expr: |-
+            (time() - opnsense_wireguard_peer_last_handshake_seconds{device="wg2", peer_name="ProtonVPN_Singapore"} > 600)
+              and on()
+            (rate(opnsense_interfaces_transmitted_bytes_total{device="wg2"}[5m]) > 0)
+              and on()
+            (max(probe_success{service="blackbox-exporter-vpn"}) == 0)
+          for: 15m
+          labels:
+            severity: critical
+          annotations:
+            summary: |-
+              VLAN 31 traffic is still being encrypted into {{ $labels.device }}, but that peer has not
+              completed a WireGuard handshake in over 10 minutes and no egress probe succeeds. The peer
+              is refusing us or no longer exists: compare the endpoint address and keys against a
+              freshly downloaded provider config before changing anything on the firewall.
