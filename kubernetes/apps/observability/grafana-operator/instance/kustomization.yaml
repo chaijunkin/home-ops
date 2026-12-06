@@ -13,3 +13,4 @@ resources:
   - ./grafanaalertrulegroup.yaml
   - ./grafananotificationpolicy.yaml
   - ./dashboards/postgresql
+  - ./dashboards/vpn
