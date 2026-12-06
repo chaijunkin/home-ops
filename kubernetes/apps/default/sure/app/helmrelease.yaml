@@ -47,7 +47,11 @@ spec:
               RAILS_FORCE_SSL: "false"
               RAILS_ENV: production
               REDIS_URL: redis://dragonfly.database.svc.cluster.local:6379/10
-              RAILS_MAX_THREADS: "1"
+              # 0.7.7 made this the worker's TOTAL: config/sidekiq.yml sizes its non-AI pool as
+              # RAILS_MAX_THREADS - RAILS_AI_MAX_THREADS (default 1), so the old "1" evaluated to a
+              # concurrency of 0 and Sidekiq 8 refused to start ("concurrency: 0 is not a valid value").
+              # 3 is what upstream's own hosting docs use; here it means 2 sync threads + 1 AI thread.
+              RAILS_MAX_THREADS: "3"
               MALLOC_ARENA_MAX: "1"
               AI_DEBUG_MODE: "false"
             probes:
