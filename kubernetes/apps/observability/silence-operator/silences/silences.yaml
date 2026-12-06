@@ -67,4 +67,50 @@ spec:
   matchers:
     - name: alertname
       value: DisconnectedOutposts # not sure why, disable temporary
+---
+# yaml-language-server: $schema=https://crd.cloudjur.com/observability.giantswarm.io/silence_v1alpha2.json
+# sdd and sdf on pve sit at 6 and 70 reallocated sectors with zero growth (increase(...[24h]) is 0 for
+# every drive), which the rule's own summary calls acceptable. Scoped to these two devices on purpose:
+# nvme0 on the same host has genuinely failed and must stay loud.
+apiVersion: observability.giantswarm.io/v1alpha2
+kind: Silence
+metadata:
+  name: pve-smart-reallocated-sectors-stable
+spec:
+  matchers:
+    - name: alertname
+      value: SmartDeviceReallocatedSectors
+    - name: instance
+      value: 10.10.30.10:9633
+    - name: device
+      value: sdd|sdf
+      matchType: =~
+---
+# yaml-language-server: $schema=https://crd.cloudjur.com/observability.giantswarm.io/silence_v1alpha2.json
+# strix-halo runs at 90-95% used for the whole retention window, oscillating rather than climbing
+# (~9.7Gi of 123Gi stays available). Steady state, so it gets the same treatment as compute-high-memory
+# on pve. Drop these two if the profile starts trending up instead of flat.
+apiVersion: observability.giantswarm.io/v1alpha2
+kind: Silence
+metadata:
+  name: strix-halo-high-memory
+spec:
+  matchers:
+    - name: alertname
+      value: NodeMemoryHighUtilization
+    - name: instance
+      value: 192.168.1.149:9100
+---
+# yaml-language-server: $schema=https://crd.cloudjur.com/observability.giantswarm.io/silence_v1alpha2.json
+# Same steady-state condition as above, reported by the second (linux-specific) memory rule.
+apiVersion: observability.giantswarm.io/v1alpha2
+kind: Silence
+metadata:
+  name: strix-halo-high-memory-linux
+spec:
+  matchers:
+    - name: alertname
+      value: LinuxNodeHighMemoryUsage
+    - name: instance
+      value: 192.168.1.149:9100
 
