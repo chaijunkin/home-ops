@@ -1,0 +1,244 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": { "type": "grafana", "uid": "-- Grafana --" },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+      "id": 10,
+      "panels": [],
+      "title": "Egress through the tunnel (VLAN 31 -> wg2 -> internet)",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "description": "min() over the vpn-icmp and vpn-http probes. 1 means every egress probe succeeded on its last run; 0 means at least one is failing. These probes are what prove VLAN 31 can actually reach the internet, so this is the panel to look at first.",
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "mappings": [
+            { "options": { "0": { "color": "red", "index": 0, "text": "EGRESS DEAD" } }, "type": "value" },
+            { "options": { "1": { "color": "green", "index": 1, "text": "OK" } }, "type": "value" }
+          ],
+          "thresholds": { "mode": "absolute", "steps": [ { "color": "red", "value": null }, { "color": "green", "value": 1 } ] },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 5, "w": 6, "x": 0, "y": 1 },
+      "id": 1,
+      "options": { "colorMode": "background", "graphMode": "none", "justifyMode": "auto", "orientation": "auto", "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "textMode": "value_and_name" },
+      "targets": [
+        { "datasource": { "type": "prometheus", "uid": "${datasource}" }, "expr": "min(probe_success{service=\"blackbox-exporter-vpn\"})", "instant": true, "legendFormat": "VPN egress probes", "refId": "A" }
+      ],
+      "title": "VLAN 31 internet egress",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "description": "Bytes coming BACK down the Proton tunnel. This is the canary: during the current outage the firewall kept encrypting traffic out wg2 (~29 B/s) while this stayed at 0 B/s, because a one-way tunnel is indistinguishable from a working one unless you look at the return direction specifically.",
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [],
+          "thresholds": { "mode": "absolute", "steps": [ { "color": "red", "value": null }, { "color": "green", "value": 0.001 } ] },
+          "unit": "Bps"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 5, "w": 6, "x": 6, "y": 1 },
+      "id": 2,
+      "options": { "colorMode": "background", "graphMode": "area", "justifyMode": "auto", "orientation": "auto", "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "textMode": "value_and_name" },
+      "targets": [
+        { "datasource": { "type": "prometheus", "uid": "${datasource}" }, "expr": "sum(rate(opnsense_interfaces_received_bytes_total{device=\"wg2\"}[10m]))", "instant": true, "legendFormat": "wg2 received", "refId": "A" }
+      ],
+      "title": "Proton exit return traffic",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "description": "Seconds since the Proton peer last completed a handshake. A live exit re-keys roughly every 2 minutes, so anything over ~10 minutes means the peer is not answering (a tunnel that re-keys but forwards nothing shows a LOW value here with 0 B/s above - that is the other failure mode).",
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "mappings": [],
+          "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "orange", "value": 300 }, { "color": "red", "value": 600 } ] },
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 5, "w": 6, "x": 12, "y": 1 },
+      "id": 3,
+      "options": { "colorMode": "background", "graphMode": "area", "justifyMode": "auto", "orientation": "auto", "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "textMode": "value_and_name" },
+      "targets": [
+        { "datasource": { "type": "prometheus", "uid": "${datasource}" }, "expr": "time() - max(opnsense_wireguard_peer_last_handshake_seconds{device=\"wg2\"})", "instant": true, "legendFormat": "since handshake", "refId": "A" }
+      ],
+      "title": "Proton exit last handshake",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "description": "How many VPN egress probes are being reported at all. Expect 2 (vpn-icmp + vpn-http). Fewer or zero means the monitoring is blind, which is NOT the same as the VPN working - VpnEgressProbesAbsent pages on it.",
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "mappings": [],
+          "max": 2,
+          "min": 0,
+          "thresholds": { "mode": "absolute", "steps": [ { "color": "red", "value": null }, { "color": "green", "value": 2 } ] },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 5, "w": 6, "x": 18, "y": 1 },
+      "id": 4,
+      "options": { "colorMode": "value", "graphMode": "none", "justifyMode": "auto", "orientation": "auto", "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "textMode": "value_and_name" },
+      "targets": [
+        { "datasource": { "type": "prometheus", "uid": "${datasource}" }, "expr": "count(probe_success{service=\"blackbox-exporter-vpn\"})", "instant": true, "legendFormat": "probes reporting", "refId": "A" }
+      ],
+      "title": "Probe coverage",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "description": "The whole egress path per hop, so a failure names its own location. If 'arriving from pods' and 'encrypted out wg2' move while 'returning down wg2' sits at zero, the fault is the tunnel or the provider, not the pod network and not a firewall rule (traffic that reaches an interface has already passed the rules). pppoe0 is the ordinary WAN, included as the healthy control.",
+      "fieldConfig": {
+        "defaults": { "custom": { "axisBorderShow": false, "axisCenteredZero": false, "axisColorMode": "text", "axisPlacement": "auto", "fillOpacity": 12, "lineWidth": 1, "showPoints": "never", "stacking": { "group": "A", "mode": "none" } }, "mappings": [], "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null } ] }, "unit": "Bps" },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "RETURNING down wg2  <- the canary" }, "properties": [ { "id": "color", "value": { "fixedColor": "red", "mode": "fixed" } }, { "id": "custom.lineWidth", "value": 3 } ] },
+          { "matcher": { "id": "byName", "options": "ordinary WAN (pppoe0), control" }, "properties": [ { "id": "color", "value": { "fixedColor": "semi-dark-green", "mode": "fixed" } }, { "id": "custom.axisPlacement", "value": "right" } ] }
+        ]
+      },
+      "gridPos": { "h": 9, "w": 24, "x": 0, "y": 6 },
+      "id": 5,
+      "options": { "legend": { "calcs": ["lastNotNull"], "displayMode": "table", "placement": "right", "showLegend": true }, "tooltip": { "hideZeros": false, "mode": "multi", "sort": "desc" } },
+      "targets": [
+        { "datasource": { "type": "prometheus", "uid": "${datasource}" }, "expr": "rate(opnsense_interfaces_received_bytes_total{device=\"vlan0.31.1\"}[10m])", "legendFormat": "arriving from VLAN 31 pods", "refId": "A" },
+        { "datasource": { "type": "prometheus", "uid": "${datasource}" }, "expr": "rate(opnsense_interfaces_transmitted_bytes_total{device=\"wg2\"}[10m])", "legendFormat": "encrypted out wg2", "refId": "B" },
+        { "datasource": { "type": "prometheus", "uid": "${datasource}" }, "expr": "rate(opnsense_interfaces_received_bytes_total{device=\"wg2\"}[10m])", "legendFormat": "RETURNING down wg2  <- the canary", "refId": "C" },
+        { "datasource": { "type": "prometheus", "uid": "${datasource}" }, "expr": "rate(opnsense_interfaces_transmitted_bytes_total{device=\"vlan0.31.1\"}[10m])", "legendFormat": "answered back to the pod", "refId": "D" },
+        { "datasource": { "type": "prometheus", "uid": "${datasource}" }, "expr": "rate(opnsense_interfaces_received_bytes_total{device=\"pppoe0\"}[10m])", "legendFormat": "ordinary WAN (pppoe0), control", "refId": "E" }
+      ],
+      "title": "Egress chain per hop - where the traffic actually stops",
+      "type": "timeseries"
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 15 },
+      "id": 11,
+      "panels": [],
+      "title": "Inbound peers - can each user actually get in?",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "description": "One row per WireGuard peer, server side. Read 'Last handshake' as a date: 1970-01-01 means latest_handshake = 0, i.e. that peer has NEVER completed a handshake since it was created - enabled in config is not the same as able to connect. Idle road warriors legitimately show an ageing handshake with flat bytes, because WireGuard only re-keys when packets flow; that is why nobody is paged on this table.",
+      "fieldConfig": {
+        "defaults": { "custom": { "align": "auto", "cellOptions": { "type": "auto" }, "inspect": false }, "mappings": [], "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null } ] } },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "Last handshake" }, "properties": [ { "id": "unit", "value": "dateTimeAsIso" } ] },
+          { "matcher": { "id": "byName", "options": "Rx" }, "properties": [ { "id": "unit", "value": "Bps" } ] },
+          { "matcher": { "id": "byName", "options": "Tx" }, "properties": [ { "id": "unit", "value": "Bps" } ] },
+          { "matcher": { "id": "byName", "options": "Rx total" }, "properties": [ { "id": "unit", "value": "bytes" } ] },
+          { "matcher": { "id": "byName", "options": "Tx total" }, "properties": [ { "id": "unit", "value": "bytes" } ] }
+        ]
+      },
+      "gridPos": { "h": 9, "w": 14, "x": 0, "y": 16 },
+      "id": 6,
+      "options": { "cellHeight": "sm", "footer": { "countRows": false, "fields": "", "reducer": ["sum"], "show": false }, "showHeader": true, "sortBy": [ { "desc": false, "displayName": "Interface" } ] },
+      "targets": [
+        { "datasource": { "type": "prometheus", "uid": "${datasource}" }, "expr": "opnsense_wireguard_peer_last_handshake_seconds * 1000", "format": "table", "instant": true, "refId": "A" },
+        { "datasource": { "type": "prometheus", "uid": "${datasource}" }, "expr": "rate(opnsense_wireguard_peer_received_bytes_total[$__rate_interval])", "format": "table", "instant": true, "refId": "B" },
+        { "datasource": { "type": "prometheus", "uid": "${datasource}" }, "expr": "rate(opnsense_wireguard_peer_transmitted_bytes_total[$__rate_interval])", "format": "table", "instant": true, "refId": "C" },
+        { "datasource": { "type": "prometheus", "uid": "${datasource}" }, "expr": "opnsense_wireguard_peer_received_bytes_total", "format": "table", "instant": true, "refId": "D" },
+        { "datasource": { "type": "prometheus", "uid": "${datasource}" }, "expr": "opnsense_wireguard_peer_transmitted_bytes_total", "format": "table", "instant": true, "refId": "E" }
+      ],
+      "title": "Every peer - handshake date, live rate, and cumulative bytes",
+      "transformations": [
+        { "id": "merge", "options": {} },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": { "Time": true, "device_name": false, "device_type": true, "endpoint": true, "instance": true, "job": true, "namespace": true, "opnsense_instance": true, "pod": true, "service": true },
+            "renameByName": { "Value #A": "Last handshake", "Value #B": "Rx", "Value #C": "Tx", "Value #D": "Rx total", "Value #E": "Tx total", "device": "Interface", "device_name": "Config name", "peer_name": "Peer" }
+          }
+        }
+      ],
+      "type": "table"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "description": "The Proton exit's handshake gap over time. Flat and rising = the peer is not answering. Regular sawtooth near 120s = healthy re-keying. Scoped to wg2 on purpose: road-warrior peers on wg1 sit at hundreds of thousands of seconds when never used, which would flatten this axis to nothing.",
+      "fieldConfig": {
+        "defaults": { "custom": { "axisBorderShow": false, "axisCenteredZero": false, "axisColorMode": "text", "axisPlacement": "auto", "fillOpacity": 10, "lineWidth": 2, "showPoints": "never", "stacking": { "group": "A", "mode": "none" } }, "mappings": [], "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "red", "value": 600 } ] }, "unit": "s" },
+        "overrides": []
+      },
+      "gridPos": { "h": 9, "w": 10, "x": 14, "y": 16 },
+      "id": 7,
+      "options": { "legend": { "calcs": ["lastNotNull", "max"], "displayMode": "table", "placement": "bottom", "showLegend": true }, "tooltip": { "hideZeros": false, "mode": "multi", "sort": "desc" } },
+      "targets": [
+        { "datasource": { "type": "prometheus", "uid": "${datasource}" }, "expr": "time() - opnsense_wireguard_peer_last_handshake_seconds{device=\"wg2\"}", "legendFormat": "{{device}} {{peer_name}}", "refId": "A" }
+      ],
+      "title": "Proton exit handshake gap",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "description": "dpinger's own verdict on the VPN gateway, straight from the firewall. status 1 = up. loss 100% with rtt 0 was the reading throughout the outage, which is the cheapest single confirmation that the tunnel carries nothing.",
+      "fieldConfig": {
+        "defaults": { "custom": { "axisBorderShow": false, "axisCenteredZero": false, "axisColorMode": "text", "axisPlacement": "auto", "fillOpacity": 20, "lineWidth": 1, "showPoints": "never", "stacking": { "group": "A", "mode": "none" } }, "mappings": [], "min": 0, "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null } ] }, "unit": "percent" },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "gateway status (1=up)" }, "properties": [ { "id": "custom.axisPlacement", "value": "right" }, { "id": "unit", "value": "short" }, { "id": "max", "value": 1 }, { "id": "min", "value": 0 } ] }
+        ]
+      },
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 25 },
+      "id": 8,
+      "options": { "legend": { "calcs": ["lastNotNull"], "displayMode": "table", "placement": "right", "showLegend": true }, "tooltip": { "hideZeros": false, "mode": "multi", "sort": "desc" } },
+      "targets": [
+        { "datasource": { "type": "prometheus", "uid": "${datasource}" }, "expr": "opnsense_gateways_loss_percentage{name=~\"WAN_.*\"}", "legendFormat": "{{name}} packet loss", "refId": "A" },
+        { "datasource": { "type": "prometheus", "uid": "${datasource}" }, "expr": "opnsense_gateways_status{name=~\"WAN_.*\"}", "legendFormat": "{{name}} status (1=up)", "refId": "B" }
+      ],
+      "title": "Firewall gateway monitor (dpinger)",
+      "type": "timeseries"
+    },
+    {
+      "gridPos": { "h": 9, "w": 24, "x": 0, "y": 33 },
+      "id": 9,
+      "options": { "content": "## How to read this dashboard\n\n**Two independent questions, deliberately separated.** *Can VLAN 31 reach the internet?* (top row, depends on the Proton exit) and *can each user reach home?* (wg1 peers). Conflating them is what made the last VPN incident hard to talk about.\n\n**The return direction is the only honest test.** `wg2 received` at 0 B/s while `wg2 transmitted` moves is a dead tunnel, no matter how fresh the handshake looks. The 2026-11-21 outage was exactly this shape: handshakes every ~60 s, dpinger reaching the tunnel end at 13 ms, nothing forwarded.\n\n**A handshake age is only meaningful where traffic is expected.** VLAN 31 pushes probes at the Proton exit every 30 s, so its counters must move. An idle road warrior legitimately shows an old handshake and flat bytes, because WireGuard re-keys on demand - which is why there is **no alert** on wg1 handshake age.\n\n**`opnsense_wireguard_peer_status` is config, not liveness.** It reports the same value for a live peer and for a dead one, so nothing here uses it as a health signal.\n\n**Road warriors have never been probed.** No blackbox Probe targets `10.10.29.x`, and a probe there would page every time a client is legitimately offline, so this dashboard - not a probe - is the monitoring for user VPN access.\n\n**MTU is a known, separate defect:** `vlan0.31.1` 1500 over `wg2` 1420 over PPPoE 1492, with ICMP too-big blocked, so large transfers can fail while small probes succeed. Fixing the tunnel will not fix that.",
+      "mode": "markdown"
+      },
+      "title": "Interpretation",
+      "type": "text"
+    }
+  ],
+  "refresh": "1m",
+  "schemaVersion": 39,
+  "tags": ["wireguard", "vpn", "opnsense", "vlan31", "integration-vpn"],
+  "templating": {
+    "list": [
+      { "current": {}, "hide": 0, "includeAll": false, "label": "Data source", "multi": false, "name": "datasource", "options": [], "query": "prometheus", "refresh": 1, "regex": "", "skipUrlSync": false, "type": "datasource" }
+    ]
+  },
+  "time": { "from": "now-24h", "to": "now" },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "WireGuard VPN and VLAN 31 egress",
+  "uid": "integration-vpn-overview",
+  "version": 1,
+  "weekStart": ""
+}

@@ -134,6 +134,18 @@ spec:
 apiVersion: grafana.integreatly.org/v1beta1
 kind: GrafanaFolder
 metadata:
+  name: integration-vpn
+spec:
+  instanceSelector:
+    matchLabels:
+      dashboards: grafana
+  title: Integration - VPN
+  uid: integration---vpn
+---
+# yaml-language-server: $schema=https://crd.cloudjur.com/grafana.integreatly.org/grafanafolder_v1beta1.json
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaFolder
+metadata:
   name: integration-linux-node
 spec:
   instanceSelector:
