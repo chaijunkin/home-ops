@@ -13,7 +13,7 @@ spec:
 
   grafanaCom:
     id: 15761
-    revision: 21
+    revision: 22
   instanceSelector:
     matchLabels:
       dashboards: grafana
