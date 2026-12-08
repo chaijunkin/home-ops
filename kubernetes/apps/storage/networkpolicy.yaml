@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=https://crd.cloudjur.com/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: storage-ingress-baseline
+  namespace: storage
+spec:
+  description: Default-deny ingress for storage namespace with explicit consumer allowlist (Spec 021 T003)
+  endpointSelector: {}
+  ingress:
+    # Same-namespace traffic (garage, garage-webui, kopia, kopiur, rclone, miroir, openebs)
+    - fromEndpoints:
+        - {}
+    # Kubelet probes, CSI/OpenEBS, and Kubernetes API server
+    - fromEntities:
+        - host
+        - kube-apiserver
+    # CNPG Barman backups (database), Envoy Gateway (s3/garage/kopia routes), and observability
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: database
+        - matchLabels:
+            io.kubernetes.pod.namespace: network
+        - matchLabels:
+            io.kubernetes.pod.namespace: observability
+    # Private LAN clients reaching LoadBalancer services (garage, garage-webui, kopia)
+    # Cluster pod CIDR is 10.69.0.0/16 so these CIDRs never match in-cluster pods
+    - fromCIDR:
+        - 10.10.0.0/16
+        - 192.168.0.0/16
