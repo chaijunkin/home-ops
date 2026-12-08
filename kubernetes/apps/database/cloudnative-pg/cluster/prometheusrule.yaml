@@ -72,3 +72,31 @@ spec:
           for: 1m
           labels:
             severity: warning
+        # Base backup staleness. A Backup CR wedged in phase=running blocks every later run of
+        # the ScheduledBackup, and nothing here noticed: on 2026-12-02 that cost six days of
+        # base backups (fixed 2026-12-08). The "> 0" guard is required, not defensive — a
+        # cluster that does not use barman reports 0 forever and would page endlessly
+        # (dev/kritika-postgres backs up with a pg_dump CronJob instead).
+        - alert: LastAvailableBackupStale
+          annotations:
+            description: Cluster {{ $labels.namespace }}/{{ $labels.pod }} has no base backup
+              newer than {{ $value | humanizeDuration }}. Look for a Backup CR stuck in
+              phase=running with kubectl -n {{ $labels.namespace }} get backups.postgresql.cnpg.io
+            summary: The daily base backup schedule has stalled
+          expr: |-
+            (time() - cnpg_collector_last_available_backup_timestamp) > 129600
+              and cnpg_collector_last_available_backup_timestamp > 0
+          for: 30m
+          labels:
+            severity: critical
+        - alert: LastFailedBackupTime
+          annotations:
+            description: The most recent backup attempt for {{ $labels.namespace }}/{{ $labels.pod }}
+              failed and no newer base backup exists
+            summary: Checks whether the last backup attempt failed after the last good backup
+          expr: |-
+            (cnpg_collector_last_failed_backup_timestamp - cnpg_collector_last_available_backup_timestamp)
+              > 0
+          for: 5m
+          labels:
+            severity: critical
