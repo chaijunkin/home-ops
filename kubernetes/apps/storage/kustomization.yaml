@@ -7,7 +7,6 @@ components:
   - ../../components/kopiur/secret
 resources:
   - ./namespace.yaml
-  - ./networkpolicy.yaml
   # - ./democratic-csi/ks.yaml
   - ./openebs/ks.yaml
   - ./garage/ks.yaml
