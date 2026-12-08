@@ -17,7 +17,7 @@ spec:
     namespace: flux-system
   dependsOn:
     - name: external-secrets-stores
-      namespace: kube-system
+      namespace: external-secrets
   wait: false
   interval: 1h
   retryInterval: 1m
