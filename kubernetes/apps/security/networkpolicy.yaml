@@ -15,6 +15,14 @@ spec:
     - fromEntities:
         - host
         - kube-apiserver
+    # CoreDNS replies (Cilium BPF rev-NAT hits endpoint ingress policy)
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: kube-system
+            app.kubernetes.io/name: coredns
+        - matchLabels:
+            io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
     # Envoy Gateway (HTTPRoute + extAuth SecurityPolicy), Prometheus/Alloy/Gatus, and tofu-controller
     - fromEndpoints:
         - matchLabels:
