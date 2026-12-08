@@ -1,0 +1,52 @@
+# yaml-language-server: $schema=https://crd.cloudjur.com/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: database-ingress-baseline
+  namespace: database
+spec:
+  description: Default-deny ingress for database namespace with explicit consumer allowlist (Spec 021 T003)
+  endpointSelector: {}
+  ingress:
+    # Same-namespace traffic (CNPG cluster/operator/barman, Dragonfly cluster/operator)
+    - fromEndpoints:
+        - {}
+    # Kubelet probes and Kubernetes API server admission webhooks
+    - fromEntities:
+        - host
+        - kube-apiserver
+    # CoreDNS replies (Cilium BPF rev-NAT hits endpoint ingress policy)
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: kube-system
+            app.kubernetes.io/name: coredns
+        - matchLabels:
+            io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+    # Authorized in-cluster consumer namespaces (excludes downloads, actions-runner-system, jobs, etc.)
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: ai
+        - matchLabels:
+            io.kubernetes.pod.namespace: default
+        - matchLabels:
+            io.kubernetes.pod.namespace: dev
+        - matchLabels:
+            io.kubernetes.pod.namespace: home-automation
+        - matchLabels:
+            io.kubernetes.pod.namespace: media
+        - matchLabels:
+            io.kubernetes.pod.namespace: network
+        - matchLabels:
+            io.kubernetes.pod.namespace: observability
+        - matchLabels:
+            io.kubernetes.pod.namespace: renovate
+        - matchLabels:
+            io.kubernetes.pod.namespace: security
+        - matchLabels:
+            io.kubernetes.pod.namespace: workadventure
+    # Private LAN clients reaching LoadBalancer services (mosquitto, postgres, dragonfly)
+    # Cluster pod CIDR is 10.69.0.0/16 so these CIDRs never match in-cluster pods
+    - fromCIDR:
+        - 10.10.0.0/16
+        - 192.168.0.0/16

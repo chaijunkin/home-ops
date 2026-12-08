@@ -1,0 +1,33 @@
+# yaml-language-server: $schema=https://crd.cloudjur.com/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: security-ingress-baseline
+  namespace: security
+spec:
+  description: Default-deny ingress for security namespace with explicit consumer allowlist (Spec 021 T003)
+  endpointSelector: {}
+  ingress:
+    # Same-namespace traffic (Authentik server, worker, terraforms)
+    - fromEndpoints:
+        - {}
+    # Kubelet probes and Kubernetes API server
+    - fromEntities:
+        - host
+        - kube-apiserver
+    # CoreDNS replies (Cilium BPF rev-NAT hits endpoint ingress policy)
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: kube-system
+            app.kubernetes.io/name: coredns
+        - matchLabels:
+            io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+    # Envoy Gateway (HTTPRoute + extAuth SecurityPolicy), Prometheus/Alloy/Gatus, and tofu-controller
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: network
+        - matchLabels:
+            io.kubernetes.pod.namespace: observability
+        - matchLabels:
+            io.kubernetes.pod.namespace: flux-system
