@@ -1,0 +1,82 @@
+---
+name: Image Pull
+
+on:
+  pull_request:
+    branches: ["main"]
+
+concurrency:
+  group: ${{ forgejo.workflow }}-${{ forgejo.event.number || forgejo.ref }}
+  cancel-in-progress: true
+
+env:
+  # renovate: datasource=github-releases depName=home-operations/flate
+  FLATE_VERSION: "0.8.2"
+
+jobs:
+  extract:
+    name: Extract Changed Images
+    runs-on: ubuntu-latest
+    outputs:
+      images: ${{ steps.extract.outputs.images }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install flate
+        run: |
+          ARCH=$(uname -m)
+          case "$ARCH" in
+            x86_64) FLATE_ARCH="amd64" ;;
+            aarch64|arm64) FLATE_ARCH="arm64" ;;
+            *) echo "Unsupported architecture: $ARCH"; exit 1 ;;
+          esac
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL "https://github.com/home-operations/flate/releases/download/v${FLATE_VERSION}/flate_${FLATE_VERSION}_linux_${FLATE_ARCH}.tar.gz" \
+            | tar -xz -C "$HOME/.local/bin" flate
+          chmod +x "$HOME/.local/bin/flate"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Extract Images
+        id: extract
+        run: |
+          echo 'images<<EOF' >> "$GITHUB_OUTPUT"
+          flate diff images -p ./kubernetes/apps --supply .github/flate/supply.yaml -o json >> "$GITHUB_OUTPUT"
+          echo 'EOF' >> "$GITHUB_OUTPUT"
+
+  pull:
+    if: ${{ needs.extract.outputs.images != '[]' && vars.TALOS_NODE != '' }}
+    needs: extract
+    name: Pre-Pull Images on Talos
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        image: ${{ fromJSON(needs.extract.outputs.images) }}
+      max-parallel: 4
+      fail-fast: false
+    env:
+      MATRIX_IMAGE: ${{ matrix.image }}
+      NODE: ${{ vars.TALOS_NODE }}
+    steps:
+      - name: Setup talosctl
+        run: |
+          if ! command -v talosctl >/dev/null 2>&1; then
+            ARCH=$(uname -m)
+            case "$ARCH" in
+              x86_64) TALOS_ARCH="amd64" ;;
+              aarch64|arm64) TALOS_ARCH="arm64" ;;
+              *) echo "Unsupported architecture: $ARCH"; exit 1 ;;
+            esac
+            # renovate: datasource=github-releases depName=siderolabs/talos
+            TALOS_VERSION="v1.13.0"
+            mkdir -p "$HOME/.local/bin"
+            curl -fsSL "https://github.com/siderolabs/talos/releases/download/${TALOS_VERSION}/talosctl-linux-${TALOS_ARCH}" -o "$HOME/.local/bin/talosctl"
+            chmod +x "$HOME/.local/bin/talosctl"
+            echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          fi
+          talosctl version --client
+
+      - name: Pull Image
+        run: talosctl --nodes "$NODE" image pull "$MATRIX_IMAGE"

@@ -1,0 +1,48 @@
+---
+name: Kustomize Validate
+
+on:
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "kubernetes/**"
+
+concurrency:
+  group: ${{ forgejo.workflow }}-${{ forgejo.event.number || forgejo.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate Changed Kustomizations
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install kustomize
+        run: |
+          if ! command -v kustomize >/dev/null 2>&1; then
+            mkdir -p "$HOME/.local/bin"
+            curl -fsSL "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/master/hack/install_kustomize.sh" | bash -s -- "$HOME/.local/bin"
+            echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          fi
+          kustomize version
+
+      - name: Build Changed Kustomization Directories
+        run: |
+          BASE_SHA="${{ forgejo.event.pull_request.base.sha }}"
+          CHANGED=$(git diff --name-only "${BASE_SHA}...HEAD" -- kubernetes/apps/ || true)
+          if [ -z "$CHANGED" ]; then
+            echo "No kubernetes/apps changes."
+            exit 0
+          fi
+          DIRS=$(echo "$CHANGED" | xargs -r -n1 dirname | sort -u)
+          for d in $DIRS; do
+            if [ -f "$d/kustomization.yaml" ]; then
+              echo "==> kustomize build $d"
+              kustomize build "$d" > /dev/null
+            fi
+          done
+          echo "All changed kustomizations built cleanly."
