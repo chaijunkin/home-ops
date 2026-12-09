@@ -4,6 +4,8 @@ kind: Namespace
 metadata:
   name: security
   labels:
+    pod-security.kubernetes.io/audit: baseline
+    pod-security.kubernetes.io/warn: baseline
     terraform-shared-credentials: "true"
   annotations:
     kustomize.toolkit.fluxcd.io/prune: disabled
