@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=https://crd.cloudjur.com/monitoring.coreos.com/podmonitor_v1.json
+# The four Flux core controllers serve Prometheus text on the container port
+# `http-prom` (8080) — verified: HTTP 200 with `gotk_reconcile_duration_seconds`,
+# `controller_runtime_*` and `workqueue_*` — but nothing scraped them, so a
+# Kustomization could sit unreconciled with a green dashboard.
+#
+# PodMonitor rather than ServiceMonitor: no Service exposes `http-prom`
+# (source-controller/notification-controller publish 80/443 only, and
+# helm/kustomize-controller have no Service at all), and `FluxInstance` has no
+# monitor field to toggle. Selecting pods directly avoids adding a Service.
+#
+# `app.kubernetes.io/part-of: flux` matches exactly the four controllers
+# (helm, kustomize, notification, source). It deliberately excludes
+# tofu-controller and flux-operator, which already have their own monitors —
+# both also listen on `http-prom`, so a looser selector would double-scrape them.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: flux-controllers
+spec:
+  jobLabel: app.kubernetes.io/component
+  podMetricsEndpoints:
+    - path: /metrics
+      port: http-prom
+  selector:
+    matchLabels:
+      app.kubernetes.io/part-of: flux
