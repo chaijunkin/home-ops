@@ -1,0 +1,33 @@
+---
+groups:
+  - name: authentik-security
+    rules:
+      - alert: AuthentikLoginFailureSpike
+        expr: |
+          sum by (app) (count_over_time({namespace="security", app=~"authentik.*"} |~ "(?i)login_failed"[5m])) >= 10
+        for: 1m
+        annotations:
+          summary: >-
+            Authentik recorded 10+ failed logins in 5 minutes
+        labels:
+          severity: warning
+
+      - alert: AuthentikBruteForceSuspected
+        expr: |
+          sum by (app) (count_over_time({namespace="security", app=~"authentik.*"} |~ "(?i)(login_failed|suspicious_request)"[10m])) >= 25
+        for: 1m
+        annotations:
+          summary: >-
+            Authentik recorded 25+ failed logins or suspicious requests in 10 minutes (possible brute-force)
+        labels:
+          severity: critical
+
+      - alert: AuthentikImpersonationDetected
+        expr: |
+          sum by (app) (count_over_time({namespace="security", app=~"authentik.*"} |~ "(?i)impersonation_started"[5m])) > 0
+        for: 0m
+        annotations:
+          summary: >-
+            Authentik user impersonation event detected
+        labels:
+          severity: warning
