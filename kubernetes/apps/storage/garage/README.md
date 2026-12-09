@@ -17,7 +17,7 @@
 
 ## Notes
 - Garage serves Prometheus metrics from the **admin API** port (3903, `/metrics`), authenticated
-  with a token of its own: `[admin] metrics_token`, never `admin_token`. `servicemonitor.yaml`
+  with a token of its own: `[admin] metrics_token`, never `admin_token`. `monitoring/servicemonitor.yaml`
   reads it from `ExternalSecret/garage-metrics-token`, which pulls the same Bitwarden field
   (`GARAGE_METRICS_TOKEN`) that `resources/garage.toml` is rendered from, so rotating the field
   in Bitwarden refreshes both sides within `refreshInterval`. Do not point the ServiceMonitor at

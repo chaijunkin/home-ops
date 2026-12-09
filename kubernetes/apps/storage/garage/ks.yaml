@@ -67,3 +67,50 @@ spec:
   postBuild:
     substitute:
       APP: *app
+---
+# yaml-language-server: $schema=https://crd.cloudjur.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+# The ServiceMonitor is separated from the app Kustomization on purpose.
+#
+# It authenticates with Secret/garage-metrics-token, which ExternalSecret/garage (in
+# ./app) only materialises after a round trip to the secret store. Flux applies both in
+# the same pass, so the Secret loses that race by ~1s on a fresh cluster and Prometheus
+# Operator then skips the ServiceMonitor with `unable to get secret`. The skip is sticky:
+# the operator re-selects only when a monitor, a rule, or an asset in its own namespace
+# changes, because it records references solely for assets it actually used. So a skipped
+# ServiceMonitor stays skipped indefinitely with everything in Git looking correct.
+# Gating this Kustomization on the app one means the token exists before the
+# ServiceMonitor is ever applied. Do not fold ./monitoring back into ./app.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app garage-monitoring
+  namespace: &namespace storage
+spec:
+  targetNamespace: *namespace
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: *app
+  dependsOn:
+    - name: garage
+      namespace: storage
+  # No CEL gate on ExternalSecret/garage-metrics-token, deliberately: evaluated with the
+  # engine Flux uses (results/026), every expression over `status` raises instead of
+  # waiting while the object has no status at all — which is precisely the state during a
+  # fresh apply. A failing health check retries every 2m and reads like a broken app;
+  # dependsOn gives the same guarantee without that failure mode, because storage/garage
+  # only goes Ready once its HelmRelease is healthy, minutes after the token was synced.
+  # If garage's own healthChecks are ever removed, do not re-add `has(status.conditions)`
+  # either: it still raises when status is absent.
+  path: ./kubernetes/apps/storage/garage/monitoring
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  wait: false
+  interval: 1h
+  retryInterval: 2m
+
+  postBuild:
+    substitute:
+      APP: *app
