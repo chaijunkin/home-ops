@@ -1,0 +1,40 @@
+---
+name: Tag
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 0 1 * *"
+
+jobs:
+  tag:
+    name: Create Monthly CalVer Tag
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Compute and Push CalVer Tag
+        run: |
+          git config user.name "forgejo-actions[bot]"
+          git config user.email "forgejo-actions[bot]@cloudjur.com"
+
+          PREV_TAG=$(git tag --sort=-v:refname | head -n 1 || true)
+          PREV_TAG="${PREV_TAG:-0.0.0}"
+          NEXT_YM=$(date -u +"%Y.%-m")
+
+          PREV_YM=$(echo "$PREV_TAG" | awk -F. '{print $1 "." $2}')
+          PREV_PATCH=$(echo "$PREV_TAG" | awk -F. '{print $3}')
+          if [ "$PREV_YM" = "$NEXT_YM" ]; then
+            NEXT_PATCH=$((PREV_PATCH + 1))
+          else
+            NEXT_PATCH=0
+          fi
+
+          NEXT_TAG="${NEXT_YM}.${NEXT_PATCH}"
+          echo "Previous tag: $PREV_TAG -> Next tag: $NEXT_TAG"
+          git tag -a "$NEXT_TAG" -m "$NEXT_TAG"
+          git push origin "refs/tags/${NEXT_TAG}"
