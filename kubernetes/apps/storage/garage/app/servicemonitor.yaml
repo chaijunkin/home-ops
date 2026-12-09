@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=https://crd.cloudjur.com/monitoring.coreos.com/servicemonitor_v1.json
+# Garage exports Prometheus text on its admin API port (`api` = 3903, path /metrics) and
+# nothing scraped it, so the TSDB had zero garage series even though Garage is the S3
+# backend for the CNPG barman base backups and the WAL archive.
+#
+# The credential is the only awkward part, and it is deliberate: /metrics has its own
+# authorization type, Authorization::MetricsToken, so it takes the config's metrics_token
+# and NOT admin_token. See externalsecret-metrics-token.yaml for why that is kept in a
+# Secret of its own rather than referenced from garage-secret.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: garage
+spec:
+  endpoints:
+    - bearerTokenSecret:
+        key: token
+        name: garage-metrics-token
+      interval: 1m
+      path: /metrics
+      port: api
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: garage
+      app.kubernetes.io/name: garage
