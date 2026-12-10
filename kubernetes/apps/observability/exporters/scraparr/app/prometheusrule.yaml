@@ -51,3 +51,17 @@ spec:
               check the queue view for the failing item
           labels:
             severity: warning
+        # Deliberately Radarr-only: sonarr_missing_episodes counts unwatched/new episodes for
+        # ongoing series and would page forever. For movies "missing" means monitored + no file.
+        - alert: MediaGrabStalled
+          expr: |-
+            (radarr_missing_movies_total > 0) and (radarr_queue_count == 0)
+          for: 2d
+          annotations:
+            summary: >-
+              Radarr has {{ $value }} monitored movies with no file and an idle queue for 2d —
+              a grab failed and nothing will retry it, because Radarr (unlike Sonarr) has no
+              periodic missing-movie re-search. Check the Seerr "processing" list, then the
+              per-release rejections from GET /api/v3/release?movieId=<id>
+          labels:
+            severity: warning
