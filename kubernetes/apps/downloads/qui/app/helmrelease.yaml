@@ -27,7 +27,7 @@ spec:
           app:
             image:
               repository: ghcr.io/autobrr/qui
-              tag: main@sha256:38146f91d1f3036edb5bef97e12ab3a4634e465d28e23313902fc3994b513e0c
+              tag: main@sha256:bc7b0d16bacb9a92cb35e532a9060b80a557fdde7ff95c710bfe166d5b4b991c
             env:
               QUI__HOST: 0.0.0.0
               QUI__PORT: &port 80
