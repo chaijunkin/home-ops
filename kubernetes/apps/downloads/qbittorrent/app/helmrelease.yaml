@@ -166,6 +166,34 @@ spec:
             envFrom:
               - secretRef:
                   name: qbittorrent-secret
+            # Tunnel health, not process health. gluetun's own healthcheck server answers 200 only
+            # after a VPN healthcheck has passed, and 500 before the first run and while the tunnel
+            # is down (gluetun internal/healthcheck/handler.go). It binds 127.0.0.1:9999 only, so
+            # this has to be exec - a kubelet httpGet can never reach it.
+            #
+            # Why: with no probe here the pod reported ready=true / restarts=0 for 5+ days while wg0
+            # transmitted and received zero bytes, so every torrent sat at 0 MB/s and nothing paged.
+            # Trade-off, accepted: when the tunnel dies this pod leaves the Service endpoints, so
+            # Radarr reports the download client as unreachable. That error is the point - it is the
+            # visible version of a failure that was previously silent.
+            probes:
+              liveness:
+                enabled: false
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  exec:
+                    command:
+                      - sh
+                      - -c
+                      - wget -q -T 5 -t 1 -O /dev/null http://127.0.0.1:9999/
+                  initialDelaySeconds: 30
+                  periodSeconds: 30
+                  timeoutSeconds: 10
+                  failureThreshold: 5
+              startup:
+                enabled: false
             securityContext:
               privileged: true
               capabilities:
