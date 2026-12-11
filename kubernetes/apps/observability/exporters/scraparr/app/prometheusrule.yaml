@@ -51,30 +51,57 @@ spec:
               check the queue view for the failing item
           labels:
             severity: warning
-        # Deliberately Radarr-only: sonarr_missing_episodes counts unwatched/new episodes for
-        # ongoing series and would page forever. For movies "missing" means monitored + no file.
-        #
-        # Written as "the missing count has not gone down in 2d" rather than "queue is empty".
-        # The obvious expr - (missing > 0) and (radarr_queue_count == 0) - was wrong: during the
-        # gluetun outage found 2026-12-11 the qBittorrent sidecar had no egress, so a grabbed
-        # torrent sat in the queue forever at 0 MB/s. That queue is non-empty, so an idle-queue
-        # condition stays silent through exactly the failure this rule exists to catch.
-        # No-progress covers all three shapes: idle queue, stalled queue, and search-found-
-        # everything-rejected.
-        #
-        # Needs 2d of radarr_* history before it can evaluate; until then it cannot fire.
-        - alert: MediaGrabStalled
+      # Nothing has arrived is the failure this stack was blind to: qBittorrent's gluetun sidecar
+      # lost its egress, all 629 torrents sat at 0 MB/s with 0 peers and dht_nodes=0, and every
+      # dashboard stayed green because Radarr still reached the client via FIREWALL_OUTBOUND_SUBNETS.
+      #
+      # Two earlier versions of this expression were wrong; both were caught in review and then
+      # checked against live data instead of reasoned about:
+      # (missing > 0) and (radarr_queue_count == 0)
+      # A stalled torrent *occupies* the queue, so an idle-queue test stays silent through
+      # exactly the outage it exists to catch.
+      # (missing - missing offset 2d) >= 0
+      # The missing count is a monitoring-state gauge, not an import counter: profilarr flips
+      # `monitored` on its own, so an unrelated toggle resets the pending timer. Verified on
+      # 2026-12-11, mid-outage: the count moved 26 -> 25 with no import anywhere, and this
+      # expression stopped returning a series while the download plane was still dead.
+      #
+      # Bytes on disk only move when a file is actually imported, so they cannot be jittered by
+      # profile or monitoring churn. Radarr and Sonarr are OR'd because both drive the same dead
+      # download client, and either one importing is proof that the plane is alive. Sonarr adds only
+      # that liveness signal: sonarr_missing_episodes is legitimately large for ongoing series, so
+      # the backlog gate stays Radarr-only.
+      #
+      # Pre-release categories are subtracted because scraparr counts any monitored movie without a
+      # file as missing, including announced / in-cinemas / TBA titles that cannot be grabbed yet;
+      # without this the alert could never clear while an upcoming title sits in the library. Those
+      # three are 0 today, so the subtraction is currently a no-op.
+      #
+      # Scope: this catches "the download plane produced nothing". One specific title that will
+      # never be grabbed is not expressible with these aggregates - Radarr searches once at add
+      # time and never re-searches. That needs a per-request signal, and the pinned scraparr image
+      # already ships a Seerr connector exposing seerr_request_timestamp{request}, so it is a
+      # config change to this HelmRelease rather than missing tooling.
+        - alert: MediaImportStalled
           expr: |-
-            (radarr_missing_movies_total > 0)
+            max(
+              radarr_missing_movies_total
+              - radarr_announced_movies_total
+              - radarr_in_cinemas_movies_total
+              - radarr_tba_movies_total
+            ) > 0
             and
-            (radarr_missing_movies_total - (radarr_missing_movies_total offset 2d) >= 0)
-          for: 6h
+            (
+              max(delta(radarr_disk_size_total[7d]))
+              or max(delta(sonarr_disk_size_total[7d]))
+            ) <= 0
+          for: 12h
           annotations:
             summary: >-
-              Radarr still has {{ $value }} monitored movies with no file and has imported none
-              in 2d. Either a grab failed and nothing retried it (Radarr, unlike Sonarr, has no
-              periodic missing-movie re-search), or downloads cannot reach the internet at all -
-              qBittorrent's gluetun sidecar fails its healthcheck silently and its firewall then
-              drops all direct egress. Check the download client's speed before the queue.
+              Nothing has been imported by Radarr or Sonarr in 7d while {{ $value }} monitored,
+              already-released movies still have no file. Check the download client's transfer
+              speed before anything else: qBittorrent's gluetun sidecar can fail its VPN
+              healthcheck and keep reporting ready, silently blackholing every torrent. Then look
+              at the per-release rejections from GET /api/v3/release?movieId=<id>.
           labels:
             severity: warning
