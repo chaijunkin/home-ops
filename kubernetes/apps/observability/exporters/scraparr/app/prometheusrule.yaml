@@ -53,15 +53,28 @@ spec:
             severity: warning
         # Deliberately Radarr-only: sonarr_missing_episodes counts unwatched/new episodes for
         # ongoing series and would page forever. For movies "missing" means monitored + no file.
+        #
+        # Written as "the missing count has not gone down in 2d" rather than "queue is empty".
+        # The obvious expr - (missing > 0) and (radarr_queue_count == 0) - was wrong: during the
+        # gluetun outage found 2026-12-11 the qBittorrent sidecar had no egress, so a grabbed
+        # torrent sat in the queue forever at 0 MB/s. That queue is non-empty, so an idle-queue
+        # condition stays silent through exactly the failure this rule exists to catch.
+        # No-progress covers all three shapes: idle queue, stalled queue, and search-found-
+        # everything-rejected.
+        #
+        # Needs 2d of radarr_* history before it can evaluate; until then it cannot fire.
         - alert: MediaGrabStalled
           expr: |-
-            (radarr_missing_movies_total > 0) and (radarr_queue_count == 0)
-          for: 2d
+            (radarr_missing_movies_total > 0)
+            and
+            (radarr_missing_movies_total - (radarr_missing_movies_total offset 2d) >= 0)
+          for: 6h
           annotations:
             summary: >-
-              Radarr has {{ $value }} monitored movies with no file and an idle queue for 2d —
-              a grab failed and nothing will retry it, because Radarr (unlike Sonarr) has no
-              periodic missing-movie re-search. Check the Seerr "processing" list, then the
-              per-release rejections from GET /api/v3/release?movieId=<id>
+              Radarr still has {{ $value }} monitored movies with no file and has imported none
+              in 2d. Either a grab failed and nothing retried it (Radarr, unlike Sonarr, has no
+              periodic missing-movie re-search), or downloads cannot reach the internet at all -
+              qBittorrent's gluetun sidecar fails its healthcheck silently and its firewall then
+              drops all direct egress. Check the download client's speed before the queue.
           labels:
             severity: warning
