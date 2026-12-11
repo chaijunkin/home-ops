@@ -24,7 +24,7 @@ spec:
       webhook:
         image:
           repository: ghcr.io/muhlba91/external-dns-provider-adguard
-          tag: v11.2.0@sha256:a119f729b16d435769aefcd9d4be149d4be7142848439bafd45e4045aa0b2e4e
+          tag: v11.2.2@sha256:1468dcbb2f5c180493791ffa8a539ac6de747798110ac7be67850c227102512d
         env:
           # - name: LOG_LEVEL
           #   value: debug
