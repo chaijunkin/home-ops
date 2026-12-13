@@ -58,7 +58,19 @@ radarr:
         rename: true
         standard: plex-imdb
     quality_definition:
-      type: sqp-uhd
+      # Radarr keeps ONE global quality-definition table, so this is a whole-instance choice.
+      # This library is anime films, so use the guide's anime sizes (min 5 MB/min everywhere) rather
+      # than sqp-uhd, which set Bluray-2160p to 102 MB/min = a 12.85 GB floor on a 129-minute film -
+      # the silent-never-grab failure mode recorded in PR #2731. minSize is MB per MINUTE of runtime.
+      # sqp-streaming (SQP-1's own pairing) is worse here: it caps sizes at 102-222 MB/min, which
+      # would reject normal anime Remuxes.
+      type: anime
+      qualities:
+        - # Keep a scam-release floor at 4K: 15 MB/min is ~1.9 GB for a 129-min film, so every real
+          # 4K encode passes (a 5.7 GB release is ~45 MB/min) while 100 MB "4K" junk does not.
+          name: Bluray-2160p
+          min: 15
+          max: unlimited
     quality_profiles:
       - trash_id: 0896c29d74de619df168d23b98104b22 # [SQP] SQP-1 (1080p)
         reset_unmatched_scores:
@@ -66,6 +78,10 @@ radarr:
       - trash_id: 5128baeb2b081b72126bc8482b2a86a0 # [SQP] SQP-1 (2160p)
         reset_unmatched_scores:
           enabled: true
+      - # Anime films live in Radarr here, and SQP-1's custom formats are live-action studio/audio
+        # tiers that anime releases never match. Recyclarr inherits this profile's `anime-radarr`
+        # score set from the guide, so the [Anime] BD/Web tiers do not need listing by hand.
+        trash_id: 722b624f9af1e492284c4bc842153a38 # [Anime] Remux-1080p
     custom_formats:
       - # Unwanted
         trash_ids:

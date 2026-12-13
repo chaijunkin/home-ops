@@ -25,7 +25,10 @@ spec:
           concurrencyPolicy: Forbid
           successfulJobsHistory: 1
           failedJobsHistory: 1
-          ttlSecondsAfterFinished: 86400
+          # No ttlSecondsAfterFinished on purpose: the RecyclarrSyncStale rule needs a
+          # kube_job_status_start_time series older than 26h, and a 24h TTL deleted the Job (and the
+          # series) before the threshold could ever be reached, so the alert could not fire. History
+          # limits above still keep exactly one successful and one failed Job around.
         containers:
           app:
             image:
