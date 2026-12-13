@@ -14,7 +14,10 @@ resources:
   - ./flaresolverr/ks.yaml
   - ./lidarr/ks.yaml
   - ./metube/ks.yaml
-  - ./profilarr/ks.yaml
+  # profilarr retired 2026-12-13 (#2739): configured 2026-05-18, the same day recyclarr was
+  # disabled, but never had a single profile sync set up (arr_sync_quality_profiles=0 rows,
+  # should_sync=0, trigger=manual, 0 job runs). Recyclarr owns quality again.
+  # - ./profilarr/ks.yaml
   - ./prowlarr/ks.yaml
   - ./qbittorrent/ks.yaml
   - ./qui/ks.yaml

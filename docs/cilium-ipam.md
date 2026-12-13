@@ -69,7 +69,7 @@
 - `n8n.cloudjur.com` - default/n8n-app (parent: envoy-internal)
 - `ollama.cloudjur.com` - ai/ollama (parent: envoy-internal)
 - `omada.cloudjur.com` - network/omada-controller (parent: envoy-internal)
-- `profilarr.cloudjur.com` - downloads/profilarr (parent: envoy-internal)
+- `profilarr.cloudjur.com` - downloads/profilarr (parent: envoy-internal) — **retired 2026-12-13 (#2739)**, route removed with the app
 - `prometheus.cloudjur.com` - observability/kube-prometheus-stack-prometheus (parent: envoy-internal)
 - `prowlarr.cloudjur.com` - downloads/prowlarr (parent: envoy-internal)
 - `qb.cloudjur.com` - downloads/qbittorrent-app (parent: envoy-internal)
