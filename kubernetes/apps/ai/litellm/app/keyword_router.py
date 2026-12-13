@@ -1,26 +1,39 @@
 """LiteLLM custom pre-call hook for keyword-triggered model routing.
 
-When a user's prompt contains `/uncensored` or `!uncensored` (case-insensitive),
-this hook strips the trigger token and routes the request to
-`qwen3.8-flash-next-uncensored` (served on-demand via llama-swap on strix-halo).
+Supported keywords (case-insensitive, stripped before forwarding):
+  /uncensored or !uncensored -> qwen3.8-flash-next-uncensored
+  /qwen4      or !qwen4      -> qwen4-35b-a3b
+  /normal     or !normal     -> keeps the originally requested model (resets thread stickiness)
+
+Multi-turn chats scan user messages from newest to oldest so the most recent
+keyword in a thread stays sticky without swapping models on every turn.
 """
 
 import re
-from typing import Any, Literal, Optional, Union
+from typing import Literal, Optional, Union
 
 from litellm.integrations.custom_logger import CustomLogger
 from litellm.proxy.proxy_server import DualCache, UserAPIKeyAuth
 
-UNCENSORED_MODEL = "qwen3.8-flash-next-uncensored"
-TRIGGER_RE = re.compile(r"(?:^|\s)[/!]uncensored(?=\s|$)", re.IGNORECASE)
+KEYWORD_MODELS: dict[str, Optional[str]] = {
+    "uncensored": "qwen3.8-flash-next-uncensored",
+    "qwen4": "qwen4-35b-a3b",
+    "normal": None,
+}
+TRIGGER_RE = re.compile(
+    r"(?:^|\s)[/!](" + "|".join(KEYWORD_MODELS.keys()) + r")(?=\s|$)",
+    re.IGNORECASE,
+)
 
 
-def _strip_trigger(text: str) -> tuple[bool, str]:
-    if not TRIGGER_RE.search(text):
-        return False, text
+def _extract_and_strip(text: str) -> tuple[Optional[str], bool, str]:
+    matches = list(TRIGGER_RE.finditer(text))
+    if not matches:
+        return None, False, text
+    chosen_key = matches[-1].group(1).lower()
     cleaned = TRIGGER_RE.sub(" ", text)
     cleaned = re.sub(r"[ \t]{2,}", " ", cleaned).strip()
-    return True, cleaned
+    return chosen_key, True, cleaned
 
 
 class KeywordModelRouter(CustomLogger):
@@ -44,7 +57,7 @@ class KeywordModelRouter(CustomLogger):
         if not isinstance(data, dict):
             return data
 
-        triggered = False
+        chosen_key: Optional[str] = None
         messages = data.get("messages")
         if isinstance(messages, list):
             for msg in reversed(messages):
@@ -52,33 +65,36 @@ class KeywordModelRouter(CustomLogger):
                     continue
                 content = msg.get("content")
                 if isinstance(content, str):
-                    hit, cleaned = _strip_trigger(content)
+                    key, hit, cleaned = _extract_and_strip(content)
                     if hit:
                         msg["content"] = cleaned
-                        triggered = True
+                        if chosen_key is None:
+                            chosen_key = key
                 elif isinstance(content, list):
                     for part in content:
                         if isinstance(part, dict) and part.get("type") == "text" and isinstance(part.get("text"), str):
-                            hit, cleaned = _strip_trigger(part["text"])
+                            key, hit, cleaned = _extract_and_strip(part["text"])
                             if hit:
                                 part["text"] = cleaned
-                                triggered = True
-                break
+                                if chosen_key is None:
+                                    chosen_key = key
 
-        if not triggered and isinstance(data.get("prompt"), str):
-            hit, cleaned = _strip_trigger(data["prompt"])
+        if chosen_key is None and isinstance(data.get("prompt"), str):
+            key, hit, cleaned = _extract_and_strip(data["prompt"])
             if hit:
                 data["prompt"] = cleaned
-                triggered = True
+                chosen_key = key
 
-        if not triggered and isinstance(data.get("input"), str):
-            hit, cleaned = _strip_trigger(data["input"])
+        if chosen_key is None and isinstance(data.get("input"), str):
+            key, hit, cleaned = _extract_and_strip(data["input"])
             if hit:
                 data["input"] = cleaned
-                triggered = True
+                chosen_key = key
 
-        if triggered:
-            data["model"] = UNCENSORED_MODEL
+        if chosen_key is not None:
+            target = KEYWORD_MODELS[chosen_key]
+            if target is not None:
+                data["model"] = target
 
         return data
 

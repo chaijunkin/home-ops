@@ -819,6 +819,32 @@
         checkEndpoint: /health
         ttl: 900
 
+      "qwen4-35b-a3b":
+        cmd: >-
+          podman run --rm --name llama-swap-qwen4-35b-a3b
+          -p 127.0.0.1:''${PORT}:8080
+          -v /var/lib/strix-halo-models:/models
+          -e HSA_OVERRIDE_GFX_VERSION=11.5.1
+          --device=/dev/kfd --device=/dev/dri
+          --group-add=keep-groups --ipc=host --ulimit=memlock=-1:-1
+          ghcr.io/gufo-org/toolboxes/gufo-runtime:0.40.0@sha256:5879bce86eafb25d8fcd2e60098461487b44084f5d31fd932ebf772038e7afec
+          gufo serve llm
+          --host 0.0.0.0 --port 8080
+          --model /models/qwen4-35b-a3b/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf
+          --mmproj /models/qwen4-35b-a3b/mmproj-BF16.gguf
+          --served-model-name qwen4-35b-a3b
+          --speculative mtp
+          --cache-ram-bytes 4294967296
+          --cache-disk /models/cache-q4
+          --cache-disk-bytes 17179869184
+          --context 200000
+          --sessions 2
+          --max-pending 16
+          --stall-timeout-ms 90000
+        cmdStop: "podman rm -f -t 15 llama-swap-qwen4-35b-a3b"
+        checkEndpoint: /health
+        ttl: 900
+
     groups:
       flash-next:
         swap: true
@@ -826,6 +852,7 @@
         members:
           - qwen3.8-flash-next
           - qwen3.8-flash-next-uncensored
+          - qwen4-35b-a3b
   '';
 
   systemd.services.llama-swap = {
@@ -836,9 +863,9 @@
     path = [ pkgs.podman pkgs.coreutils ];
     serviceConfig = {
       Type = "simple";
-      ExecStartPre = "-${pkgs.podman}/bin/podman rm -f llama-swap-qwen38-flash-next llama-swap-qwen38-flash-next-uncensored";
+      ExecStartPre = "-${pkgs.podman}/bin/podman rm -f llama-swap-qwen38-flash-next llama-swap-qwen38-flash-next-uncensored llama-swap-qwen4-35b-a3b";
       ExecStart = "${pkgs.llama-swap}/bin/llama-swap --config /etc/llama-swap/config.yaml --listen 0.0.0.0:8732";
-      ExecStopPost = "-${pkgs.podman}/bin/podman rm -f -t 15 llama-swap-qwen38-flash-next llama-swap-qwen38-flash-next-uncensored";
+      ExecStopPost = "-${pkgs.podman}/bin/podman rm -f -t 15 llama-swap-qwen38-flash-next llama-swap-qwen38-flash-next-uncensored llama-swap-qwen4-35b-a3b";
       Restart = "on-failure";
       RestartSec = "5s";
     };
