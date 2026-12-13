@@ -43,10 +43,10 @@
   come back. Re-enabling would not restore profile sync either — that has to be configured in the UI,
   which is exactly what was missed the first time.
 - **Retirement closed a plaintext-credential surface.** `arr_instances` held the Radarr and Sonarr API
-  keys unencrypted in `/config/data/profilarr.db`, and they were verified equal to the keys in active
-  use (`len=20`, `8dNT…` / `4Jct…` matched `*_AUTH__APIKEY`). Readable by anything with node-local
-  access to the OpenEBS path for the whole window 2026-05-18 → 2026-12-13, which is the argument for
-  rotating both keys even though the volume is now gone.
+  keys unencrypted in `/config/data/profilarr.db`, and both were compared against `*_AUTH__APIKEY` and
+  found identical to the keys in active use. Readable by anything with node-local access to the OpenEBS
+  path for the whole window 2026-05-18 → 2026-12-13, which is the argument for rotating both keys even
+  though the volume is now gone: `docs/security-improvements/arr-api-key-rotation.md`.
 - **"It never ran" is the wrong summary — it ran and did nothing.** From the same DB's
   `job_run_history`: `announcements.fetch` 9,493 runs and `pcd.sync` 5,459 runs between 2026-05-18 and
   **2026-12-13T10:44Z** (the minute it was removed), plus 200 nightly `backup.create`. There is no
