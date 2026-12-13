@@ -180,7 +180,7 @@
   virtualisation.oci-containers = {
     containers."qwen38-flash-next" = {
       image = "ghcr.io/gufo-org/toolboxes/gufo-runtime:0.40.0@sha256:5879bce86eafb25d8fcd2e60098461487b44084f5d31fd932ebf772038e7afec";
-      autoStart = true;
+      autoStart = false; # Managed on-demand by llama-swap.service on :8732
       ports = [ "8732:8080" ];
       volumes = [
         "/var/lib/strix-halo-models:/models"
@@ -712,6 +712,7 @@
       hf download Qwen/Qwen3-ASR-1.7B-hf --local-dir Qwen3-ASR-1.7B || true
       hf download Qwen/Qwen-Image-2.1 --local-dir Qwen-Image-2.1 || true
       hf download unsloth/Qwen4-35B-A3B-GGUF --include "UD-Q4_K_XL/*" "mmproj-BF16.gguf" --local-dir qwen4-35b-a3b || true
+      hf download huihui-ai/Huihui-Qwen3.8-Flash-Next-abliterated-v2-GGUF --include "unsloth-UD-Q4_K_XL-V2/*.gguf" --local-dir qwen38-flash-next-uncensored || true
       hf download unsloth/DeepSeek-V4-Flash-0731-GGUF --include "*UD-Q4_K_XL*" --local-dir . || true
       
       # Will silently fail and continue if a gated model requires authentication
@@ -749,12 +750,99 @@
     "d /var/lib/strix-halo-models 0755 root root -"
     "d /var/lib/strix-halo-models/cache 0777 root root -"
     "d /var/lib/strix-halo-models/cache-q4 0777 root root -"
+    "d /var/lib/strix-halo-models/cache-uncensored 0777 root root -"
     "d /var/lib/whisper-cache 0755 root root -"
     "d /var/lib/lemonade-tts-config 0777 root root -"
     "d /var/lib/lemonade-tts-cache 0777 root root -"
     "d /var/lib/lemonade-tts-models 0777 root root -"
     "d /var/lib/comfyui-data 0755 root root -"
   ];
+
+  # On-demand GTT model swapper on :8732 (stock vs Huihui abliterated-v2 Qwen3.8-Flash-Next).
+  # Each UD-Q4_K_XL model needs ~96 GiB GTT out of 112 GiB total, so llama-swap enforces
+  # mutual exclusion and swaps containers automatically (~10-15s from NVMe) on request.
+  environment.etc."llama-swap/config.yaml".text = ''
+    healthCheckTimeout: 240
+    startPort: 18080
+
+    models:
+      "qwen3.8-flash-next":
+        cmd: >-
+          podman run --rm --name llama-swap-qwen38-flash-next
+          -p 127.0.0.1:''${PORT}:8080
+          -v /var/lib/strix-halo-models:/models
+          -e HSA_OVERRIDE_GFX_VERSION=11.5.1
+          --device=/dev/kfd --device=/dev/dri
+          --group-add=keep-groups --ipc=host --ulimit=memlock=-1:-1
+          ghcr.io/gufo-org/toolboxes/gufo-runtime:0.40.0@sha256:5879bce86eafb25d8fcd2e60098461487b44084f5d31fd932ebf772038e7afec
+          gufo serve llm
+          --host 0.0.0.0 --port 8080
+          --model /models/Qwen3.8-Flash-Next-UD-Q4_K_XL-00001-of-00004.gguf
+          --mmproj /models/mmproj-BF16.gguf
+          --served-model-name qwen3.8-flash-next
+          --speculative dflash2
+          --dflash-model /models/Qwen3.8-Flash-Next-DFlash2-Q4_K_M.gguf
+          --cache-ram-bytes 4294967296
+          --cache-disk /models/cache
+          --cache-disk-bytes 17179869184
+          --context 200000
+          --sessions 2
+          --max-pending 16
+          --stall-timeout-ms 90000
+        cmdStop: "podman rm -f -t 15 llama-swap-qwen38-flash-next"
+        checkEndpoint: /health
+
+      "qwen3.8-flash-next-uncensored":
+        cmd: >-
+          podman run --rm --name llama-swap-qwen38-flash-next-uncensored
+          -p 127.0.0.1:''${PORT}:8080
+          -v /var/lib/strix-halo-models:/models
+          -e HSA_OVERRIDE_GFX_VERSION=11.5.1
+          --device=/dev/kfd --device=/dev/dri
+          --group-add=keep-groups --ipc=host --ulimit=memlock=-1:-1
+          ghcr.io/gufo-org/toolboxes/gufo-runtime:0.40.0@sha256:5879bce86eafb25d8fcd2e60098461487b44084f5d31fd932ebf772038e7afec
+          gufo serve llm
+          --host 0.0.0.0 --port 8080
+          --model /models/qwen38-flash-next-uncensored/unsloth-UD-Q4_K_XL-V2/Qwen3.8-Flash-Next-UD-Q4_K_XL-00001-of-00004.gguf
+          --mmproj /models/mmproj-BF16.gguf
+          --served-model-name qwen3.8-flash-next-uncensored
+          --speculative dflash2
+          --dflash-model /models/Qwen3.8-Flash-Next-DFlash2-Q4_K_M.gguf
+          --cache-ram-bytes 4294967296
+          --cache-disk /models/cache-uncensored
+          --cache-disk-bytes 17179869184
+          --context 200000
+          --sessions 2
+          --max-pending 16
+          --stall-timeout-ms 90000
+        cmdStop: "podman rm -f -t 15 llama-swap-qwen38-flash-next-uncensored"
+        checkEndpoint: /health
+        ttl: 900
+
+    groups:
+      flash-next:
+        swap: true
+        exclusive: true
+        members:
+          - qwen3.8-flash-next
+          - qwen3.8-flash-next-uncensored
+  '';
+
+  systemd.services.llama-swap = {
+    description = "llama-swap on-demand LLM model swapper on :8732";
+    after = [ "network-online.target" "podman.service" ];
+    wants = [ "network-online.target" ];
+    wantedBy = [ "multi-user.target" ];
+    path = [ pkgs.podman pkgs.coreutils ];
+    serviceConfig = {
+      Type = "simple";
+      ExecStartPre = "-${pkgs.podman}/bin/podman rm -f llama-swap-qwen38-flash-next llama-swap-qwen38-flash-next-uncensored";
+      ExecStart = "${pkgs.llama-swap}/bin/llama-swap --config /etc/llama-swap/config.yaml --listen 0.0.0.0:8732";
+      ExecStopPost = "-${pkgs.podman}/bin/podman rm -f -t 15 llama-swap-qwen38-flash-next llama-swap-qwen38-flash-next-uncensored";
+      Restart = "on-failure";
+      RestartSec = "5s";
+    };
+  };
 
   # --- TELEMETRY AGENT (single agent: logs, metrics, profiles, traces) ---
   # Pushes all four signals to the in-cluster alloy-receiver gateway via envoy-internal:
