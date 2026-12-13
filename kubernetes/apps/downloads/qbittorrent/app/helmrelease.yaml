@@ -139,17 +139,13 @@ spec:
                 value: on
               - name: VPN_PORT_FORWARDING_PROVIDER
                 value: protonvpn
-              # 9090 = gluetun's Prometheus exporter (METRICS_TYPE below), scraped by
-              # ./podmonitor.yaml. gluetun's firewall drops inbound that is not listed here.
+              # 9090 is deliberately NOT opened: gluetun's Prometheus exporter exists only on
+              # upstream master, and this image (v3.41.3, commit 3d1e20c) has no metrics package, so
+              # METRICS_TYPE is ignored and nothing listens there. Revisit on an image bump.
               - name: FIREWALL_INPUT_PORTS
-                value: 8080,9090
+                value: 8080
               - name: FIREWALL_OUTBOUND_SUBNETS
                 value: 10.69.0.0/16,10.96.0.0/16 # Allow access to k8s subnets
-              # qBittorrent has no metrics endpoint (nothing in the binary or upstream), so this
-              # sidecar is the only scrape surface for the torrent path — and it is the component
-              # that silently restarted 3,318 times in 16 h on 2026-12-13. Listens on :9090.
-              - name: METRICS_TYPE
-                value: prometheus
               - name: VPN_ENDPOINT_IP
                 valueFrom:
                   secretKeyRef:

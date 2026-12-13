@@ -133,4 +133,21 @@ spec:
       value: 10.10.30.10:9633
     - name: device
       value: nvme0
+---
+# yaml-language-server: $schema=https://crd.cloudjur.com/observability.giantswarm.io/silence_v1alpha2.json
+# Time-boxed on purpose. MediaTunnelRestartLooping (#2744) is firing legitimately: the WireGuard
+# endpoint pinned in qbittorrent-secret has been unreachable since 2026-12-13T23:48Z and only the
+# provider can replace it. Silencing here rather than in the UI keeps the exception reviewable and,
+# unlike the other entries in this file, self-expiring: endsAt is 2026-12-15T09:00 MYT. If the new
+# endpoint has not been applied by then, this silence resurfaces as an open problem instead of
+# quietly hiding a second tunnel failure.
+apiVersion: observability.giantswarm.io/v1alpha2
+kind: Silence
+metadata:
+  name: media-tunnel-restart-looping-known-dead-endpoint
+spec:
+  matchers:
+    - name: alertname
+      value: MediaTunnelRestartLooping
+  endsAt: "2026-12-15T01:00:00Z"
 
