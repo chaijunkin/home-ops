@@ -16,20 +16,26 @@
 - [Application PRR Document](https://wiki.cloudjur.com/pages/tech/cloudjur/application/qbittorrent)
 
 ## Notes
-- **The only scrape surface in this pod is gluetun.** qBittorrent has no Prometheus endpoint: `grep
-  -a -c -i prometheus /app/qbittorrent-nox` → `0` on the running container, and a shallow clone of
-  `qbittorrent/qBittorrent` returns zero hits for "prometheus" repo-wide. `GET :8080/metrics` → 404
-  is therefore expected, not something to fix by configuration. gluetun does export
-  `gluetun_tun_rx_bytes_total` / `gluetun_tun_tx_bytes_total` on `:9090` once `METRICS_TYPE=prometheus`
-  is set, and `app/podmonitor.yaml` scrapes it. Note that gluetun's own firewall drops inbound traffic
-  that is not listed in `FIREWALL_INPUT_PORTS`, so any future scrape port goes on that list too.
-- **The alerts here watch progress, not errors.** Until 2026-12-13 the only rule covering the torrent
-  path was `MediaQueueErrors` (`*_queue_error > 0`). On that day the tunnel restart-looped 3,318 times
-  in 16 h with 17 Radarr grabs parked in the queue and *zero* queue errors — a stalled transfer is not
-  an error — so the cluster stayed green while nothing arrived. `MediaTunnelFlapping`,
-  `MediaTunnelNoProgress` and `MediaTunnelMetricsAbsent` cover that shape. The obvious
-  "queue depth unchanged for N hours" variant was rejected deliberately: one legitimately slow torrent
-  freezes the depth just as well, so it is a false-positive generator.
+- **Nothing in this pod is scrapeable today.** qBittorrent has no Prometheus endpoint: `grep -a -c -i
+  prometheus /app/qbittorrent-nox` → `0` on the running container, and a clone of
+  `qbittorrent/qBittorrent` returns zero hits for "prometheus" repo-wide — `GET :8080/metrics` → 404 is
+  a product fact, not a configuration gap. gluetun *does* have an exporter upstream
+  (`gluetun_tun_rx_bytes_total` / `_tx_bytes_total` on `:9090`, enabled by `METRICS_TYPE=prometheus`),
+  but **not in the pinned image**: this container reports `v3.41.3 (commit 3d1e20c)` and that tag has no
+  `internal/metrics` package (`git grep METRICS_ v3.41.3` → nothing; it exists only on master). Setting
+  `METRICS_TYPE` there is silently ignored and nothing listens on 9090, so `FIREWALL_INPUT_PORTS` stays
+  at `8080`. PR #2742 shipped on the master source and was reverted by `fix/media-tunnel-alerting-actually-works`.
+  To revisit: bump the image, then a PodMonitor on `targetPort: 9090` plus `FIREWALL_INPUT_PORTS: 8080,9090`
+  (gluetun's own firewall drops inbound not on that list).
+- **`MediaTunnelRestartLooping` (in `app/lokirule.yaml`) is what actually covers the 2026-12-13 outage.**
+  Before that day the only rule on the torrent path was `MediaQueueErrors` (`*_queue_error > 0`). The
+  tunnel then restart-looped 3,318 times in 16 h with 17 Radarr grabs parked and *zero* queue errors — a
+  stalled transfer is not an error — so 449 alerting rules stayed quiet. Since neither downloader exports
+  progress, the alert counts the restart signature in gluetun's logs (`137` matching lines per 15 m during
+  the incident, threshold `> 10`). Two gaps remain on purpose: "tunnel up but no peer progress" needs the
+  image bump or a qBittorrent exporter with the WebUI password (which lives only on the PVC), and the
+  obvious "queue depth unchanged for N hours" rule was rejected because one legitimately slow torrent
+  freezes the depth just as well.
 - **`QBT_WEBUI_PORT` and `QBT_TORRENTING_PORT` do not configure the container.** Nothing in the image
   reads them (the only `QBT_*` string in `qbittorrent-nox` is `QBT_PARAMETER_NAME`, and the entrypoint
   only seeds `/defaults/qBittorrent.conf` when the config is missing); in the manifest they are YAML

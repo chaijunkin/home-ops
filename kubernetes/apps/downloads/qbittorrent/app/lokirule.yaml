@@ -11,3 +11,22 @@ groups:
             {{ $labels.app }} has a torrent with fast resume rejected
         labels:
           severity: critical
+      # The tunnel restart loop that stalled the download path for 16 h on 2026-12-13 is visible
+      # here and nowhere else: qBittorrent exposes no metrics endpoint at all, and the pinned
+      # gluetun image (v3.41.3) predates its Prometheus exporter. Measured during the incident:
+      # 137 "restarting VPN" lines per 15 m, i.e. a new attempt every ~7 s; the healthy rate is
+      # occasional (endpoint rotation). >10 per 15 m therefore fires ~20 m after onset and never
+      # on a normal day.
+      # Covers the tunnel-death shape only. "Tunnel up but no peer progress" stays uncovered until
+      # either gluetun is bumped past v3.41.3 (metrics landed on master) or a qBittorrent exporter
+      # is deployed with the WebUI password, which lives only on the qBittorrent PVC.
+      - alert: MediaTunnelRestartLooping
+        expr: |
+          sum(count_over_time({namespace="downloads", container="gluetun"} |~ "(?i)(restarting VPN|timed out waiting for ICMP echo reply)"[15m])) > 10
+        for: 5m
+        annotations:
+          summary: >-
+            gluetun is restart-looping the VPN link inside the qbittorrent pod, so torrents cannot
+            make progress: kubectl -n downloads logs deploy/qbittorrent -c gluetun | tail -50
+        labels:
+          severity: critical
