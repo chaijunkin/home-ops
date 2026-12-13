@@ -135,10 +135,17 @@ spec:
                 value: wg0
               - name: VPN_ENDPOINT_PORT
                 value: 51820
-              - name: VPN_PORT_FORWARDING
-                value: on
-              - name: VPN_PORT_FORWARDING_PROVIDER
-                value: protonvpn
+              # Port forwarding is impossible under this configuration and was never enabled: the
+              # provider is `custom`, so VPN_PORT_FORWARDING_PROVIDER=protonvpn has no protonvpn
+              # credentials to use, and the obtainer falls back to NAT-PMP on the pod gateway, which
+              # nothing answers:
+              #   ERROR [vpn] starting port forwarding service: … read udp 10.2.0.2:53095->10.2.0.1:5351:
+              #   recvfrom: connection refused - make sure you have +pmp at the end of your OpenVPN username
+              # It logged once per tunnel session and was not fatal - internal/vpn/tunnelup.go only calls
+              # logger.Error() there, VPN restarts come from the healthcheck path instead - so removing it
+              # buys a clean log baseline, not a fix for the tunnel. Re-add both vars only for a provider
+              # that actually supports port forwarding, since incoming connections do help torrent throughput.
+
               # 9090 is deliberately NOT opened: gluetun's Prometheus exporter exists only on
               # upstream master, and this image (v3.41.3, commit 3d1e20c) has no metrics package, so
               # METRICS_TYPE is ignored and nothing listens there. Revisit on an image bump.
