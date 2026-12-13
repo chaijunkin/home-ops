@@ -1,0 +1,62 @@
+---
+# yaml-language-server: $schema=https://crd.cloudjur.com/monitoring.coreos.com/prometheusrule_v1.json
+# Download-path *progress*, not download-path *errors*.
+#
+# On 2026-12-13 gluetun's WireGuard tunnel to its single pinned provider endpoint died at 23:48Z
+# and restarted 3,318 times in the following 16 h. 17 Radarr + 1 Sonarr grabs sat in the queue the
+# whole time and the cluster reported itself healthy, because the only rule covering this path was
+# MediaQueueErrors (`*_queue_error > 0`) — and a stalled transfer never sets an error. Nothing else
+# was visible either: qBittorrent exposes no metrics at all (see podmonitor.yaml).
+#
+# Deliberately absent: "queue depth unchanged for N hours" would also have caught it, but a single
+# legitimately slow torrent keeps the queue depth constant for hours too, so that rule is a false
+# positive generator. These three watch bytes on the tunnel instead, which is the thing that was
+# actually broken.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: qbittorrent
+spec:
+  groups:
+    - name: qbittorrent.rules
+      rules:
+        # gluetun writes 0 for both counters while the VPN link does not exist, so a counter pinned
+        # at 0 for 5 of the 30 one-minute samples means the interface kept disappearing: the exact
+        # signature of the 2026-12-13 restart loop (a new restart every ~17 s).
+        - alert: MediaTunnelFlapping
+          expr: |-
+            count_over_time((gluetun_tun_rx_bytes_total == 0)[30m:1m]) >= 5
+          for: 5m
+          annotations:
+            summary: >-
+              The VPN interface inside the qbittorrent pod keeps disappearing — gluetun is
+              restart-looping its tunnel, so torrents cannot make progress; check
+              `kubectl -n downloads logs deploy/qbittorrent -c gluetun` for the healthcheck reason
+          labels:
+            severity: critical
+        # The tunnel exists but carries nothing, while the *arrs still hold work. This is the
+        # "queue full, nothing arrives" case that MediaQueueErrors cannot see. 512 B/s is far below
+        # any real transfer and above keepalive noise.
+        - alert: MediaTunnelNoProgress
+          expr: |-
+            (rate(gluetun_tun_rx_bytes_total[15m]) < 512)
+              and on()
+            (sum(min_over_time(radarr_queue_count[15m])) + sum(min_over_time(sonarr_queue_count[15m])) > 0)
+          for: 45m
+          annotations:
+            summary: >-
+              Torrent downloads are making no progress: the VPN tunnel has carried under 512 B/s
+              for 15m while Radarr and Sonarr still have items queued
+          labels:
+            severity: critical
+        # Covers the failure of the visibility itself: if these series stop, the blind spot is back.
+        - alert: MediaTunnelMetricsAbsent
+          expr: |-
+            absent(gluetun_tun_rx_bytes_total)
+          for: 30m
+          annotations:
+            summary: >-
+              gluetun stopped exporting metrics — the qbittorrent pod is down, METRICS_TYPE was
+              reverted, or the PodMonitor lost its target; the download path is unobserved again
+          labels:
+            severity: warning
