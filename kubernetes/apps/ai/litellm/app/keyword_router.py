@@ -41,7 +41,7 @@ class KeywordModelRouter(CustomLogger):
             "responses",
         ],
     ) -> Optional[Union[Exception, str, dict]]:
-        if call_type not in ("completion", "text_completion", "responses"):
+        if not isinstance(data, dict):
             return data
 
         triggered = False
@@ -69,6 +69,12 @@ class KeywordModelRouter(CustomLogger):
             hit, cleaned = _strip_trigger(data["prompt"])
             if hit:
                 data["prompt"] = cleaned
+                triggered = True
+
+        if not triggered and isinstance(data.get("input"), str):
+            hit, cleaned = _strip_trigger(data["input"])
+            if hit:
+                data["input"] = cleaned
                 triggered = True
 
         if triggered:
