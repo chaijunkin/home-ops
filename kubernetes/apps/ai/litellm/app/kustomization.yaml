@@ -11,3 +11,11 @@ resources:
   - ./prometheusrule.yaml
   - ./servicemonitor.yaml
   - ./dashboard
+configMapGenerator:
+  - name: litellm-custom-hooks
+    files:
+      - keyword_router.py=./keyword_router.py
+generatorOptions:
+  disableNameSuffixHash: true
+  annotations:
+    kustomize.toolkit.fluxcd.io/substitute: disabled

@@ -45,6 +45,8 @@ spec:
       value: https://auth.cloudjur.com/application/o/litellm/end-session/
     - name: REDIS_URL
       value: redis://dragonfly.database.svc.cluster.local:6379/5
+    - name: PYTHONPATH
+      value: /app/custom_hooks
   envFrom:
     - secretRef:
         name: litellm
@@ -74,6 +76,8 @@ spec:
       ttl: 300
     drop_params: true
     merge_reasoning_content_in_choices: true
+    callbacks:
+      - keyword_router.keyword_router_instance
     failure_callback:
       - prometheus
       - otel
@@ -130,9 +134,15 @@ spec:
       mountPath: /app/cache
     - name: ui
       mountPath: /app/chatgpt_tokens
+    - name: custom-hooks
+      mountPath: /app/custom_hooks
+      readOnly: true
   volumes:
     - name: cache
       emptyDir: {}
     - name: ui
       persistentVolumeClaim:
         claimName: litellm
+    - name: custom-hooks
+      configMap:
+        name: litellm-custom-hooks
