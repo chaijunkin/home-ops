@@ -708,8 +708,8 @@
         export HF_TOKEN=$(cat ${config.sops.secrets.hf_token.path})
       fi
 
-      hf download Qwen/Qwen3-TTS-12Hz-1.7B --local-dir Qwen3-TTS-12Hz-1.7B || true
-      hf download Qwen/Qwen3-ASR-1.7B-hf --local-dir Qwen3-ASR-1.7B || true
+      hf download Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice --local-dir Qwen3-TTS-12Hz-1.7B || true
+      hf download Qwen/Qwen3-ASR-1.7B --local-dir Qwen3-ASR-1.7B || true
       hf download Qwen/Qwen-Image-2.1 --local-dir Qwen-Image-2.1 || true
       hf download unsloth/Qwen4-35B-A3B-GGUF --include "UD-Q4_K_XL/*" "mmproj-BF16.gguf" --local-dir qwen4-35b-a3b || true
       hf download huihui-ai/Huihui-Qwen3.8-Flash-Next-abliterated-v2-GGUF --include "unsloth-UD-Q4_K_XL-V2/*.gguf" --local-dir qwen38-flash-next-uncensored || true
