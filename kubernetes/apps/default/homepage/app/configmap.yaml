@@ -54,7 +54,7 @@ data:
         - Piano LED Visualizer:
             description: Piano Led Visualizer
             href: https://plv.cloudjur.com
-            icon: https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/png/lidarr.png
+            icon: mdi-piano
 
     # - Home Service:
     #     - Home Assistant:
@@ -142,9 +142,9 @@ data:
             description: Centralized Status page
             href: https://status.cloudjur.com/
             icon: https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/png/gatus.png
-            # widget:
-            #   type: gatus
-            #   url: http://status.cloudjur.com
+            widget:
+              type: gatus
+              url: https://status.cloudjur.com
 
     - Management Tools:
         - VsCode:
@@ -185,7 +185,7 @@ data:
         focus: true # Optional, will set focus to the search bar on page load
         target: _blank # One of _self, _blank, _parent or _top
     - datetime:
-        locale: nl
+        locale: en-MY
         text_size: l
         format:
           dateStyle: long
