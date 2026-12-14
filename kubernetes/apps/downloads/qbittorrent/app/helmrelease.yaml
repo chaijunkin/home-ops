@@ -82,29 +82,48 @@ spec:
               repository: ghcr.io/clajiness/qbop
               tag: v3.7.3@sha256:7a62249badb86e1f12bf31bf529e8d26b36cebba22814dfcfd8c242378cba7ee
             env:
-              # 1. Direct Key-Value Pairs
-              - name: PROTON_GATEWAY
-                value: 10.2.0.1
+              # Read the forwarded port from gluetun instead of asking Proton for one.
+              #
+              # gluetun owns the tunnel, so it is the only component whose port gets opened on wg0
+              # (internal/portforward/service/start.go calls SetAllowedPort for the port it was
+              # granted). With the previous default of PORT_SOURCE=proton, qbop ran a second NAT-PMP
+              # client against the same gateway: even when both succeeded, qBittorrent would have
+              # been pointed at a port nothing forwarded to.
+              - name: PORT_SOURCE
+                value: gluetun
+              - name: GLUETUN_ADDR
+                value: http://127.0.0.1:8000
+              # qbop's OPNsense half cannot work from inside gluetun's netns and is not needed:
+              # the tunnel terminates in this pod, so inbound peers arrive on wg0 and never cross
+              # the router. Measured from the qbop container: 127.0.0.1:8080 answers in 1 ms while
+              # gateway.cloudjur.com (192.168.1.1):443 times out, because FIREWALL_OUTBOUND_SUBNETS
+              # permits only 10.69.0.0/16, 10.96.0.0/16, the WG endpoint and wg0. It has been
+              # failing silently since install on credentials that could never be used.
+              - name: OPN_SKIP
+                value: "true"
               - name: QBIT_ADDR
                 value: http://localhost:8080
-              - name: OPN_INTERFACE_ADDR
-                value: https://gateway.cloudjur.com
-              - name: OPN_PROTON_ALIAS_NAME
-                value:
-                  torrent_port
-                  # 2. Specific Secret Mapping (OPN_API_KEY)
-              - name: OPN_API_KEY
+              # qbop has to log into the Web API before it can write the forwarded port into
+              # listen_port, and it never had credentials: no QBIT_* vars in the pod env, none in the
+              # secret, 0 rows in settings. That is why stats(qbit).last_checked is NULL across the
+              # whole history and no port_transition ever recorded qbit_synced_at.
+              #
+              # These are the Bitwarden login credentials of the qbittorrent item, the same pair
+              # homepage already reads through the bitwarden-login store, so the properties are known
+              # to resolve. app-template 5.3.0 validates secretKeyRef with additionalProperties:false
+              # (name and key only) so an optional ref cannot be expressed here, which no longer
+              # matters now that both keys exist. QBIT_API_KEY is the alternative once one is issued:
+              # qBittorrent 5.2+ supports it and qbop sends it as a Bearer token.
+              - name: QBIT_USER
                 valueFrom:
                   secretKeyRef:
                     name: qbittorrent-secret
-                    key:
-                      OPN_API_KEY # Replace with the actual key name inside your secret
-                      # 3. Specific Secret Mapping (OPN_API_SECRET)
-              - name: OPN_API_SECRET
+                    key: QBIT_USER
+              - name: QBIT_PASS
                 valueFrom:
                   secretKeyRef:
                     name: qbittorrent-secret
-                    key: OPN_API_SECRET # Replace with the actual key name inside your secret
+                    key: QBIT_PASS
             probes:
               liveness:
                 enabled: true
@@ -135,6 +154,13 @@ spec:
                 value: wg0
               - name: VPN_ENDPOINT_PORT
                 value: 51820
+              # Proton's port forwarding is NAT-PMP to the tunnel gateway, not an OpenVPN credential
+              # exchange, so selecting the protonvpn forwarder is exactly how forwarding is enabled
+              # while VPN_SERVICE_PROVIDER stays `custom` (see the Provider comment in
+              # internal/configuration/settings/portforward.go). It fails loudly while the tunnel
+              # carries nothing, which is the current outage - not a reason to switch it off: qbop's
+              # history holds 137 successful transitions on this same custom config up to
+              # 2026-12-11 19:05:57.
               - name: VPN_PORT_FORWARDING
                 value: on
               - name: VPN_PORT_FORWARDING_PROVIDER
@@ -142,8 +168,15 @@ spec:
               # 9090 is deliberately NOT opened: gluetun's Prometheus exporter exists only on
               # upstream master, and this image (v3.41.3, commit 3d1e20c) has no metrics package, so
               # METRICS_TYPE is ignored and nothing listens there. Revisit on an image bump.
+              #
+              # 4567 is qbop. Its HTTPRoute has existed for 183 days while gluetun's INPUT chain
+              # dropped the port, so qbop.cloudjur.com returns 503 upstream-connect-timeout and the
+              # Settings UI was never reachable - which is how qbop ended up running three months on
+              # defaults with no credentials. Measured in-cluster: :8080 answers in 3 ms, :4567
+              # times out. The torrent port is NOT listed here on purpose; gluetun opens the port it
+              # is granted on wg0 by itself.
               - name: FIREWALL_INPUT_PORTS
-                value: 8080
+                value: 8080,4567
               - name: FIREWALL_OUTBOUND_SUBNETS
                 value: 10.69.0.0/16,10.96.0.0/16 # Allow access to k8s subnets
               - name: VPN_ENDPOINT_IP
