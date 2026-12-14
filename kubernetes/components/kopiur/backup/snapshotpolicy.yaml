@@ -8,7 +8,7 @@ metadata:
 spec:
   copyMethod: Direct
   files:
-    ignoreRules: ${KOPIUR_IGNORE_RULES:=[]}
+    ignoreRules: ${KOPIUR_IGNORE_RULES:=["/lost+found"]}
   compression:
     compressor: zstd
   credentialProjection:

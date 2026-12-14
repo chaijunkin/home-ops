@@ -28,7 +28,7 @@ spec:
       KOPIUR_PUID: "2000"
       KOPIUR_PGID: "2000"
       KOPIUR_NONROOT: "true"
-      KOPIUR_IGNORE_RULES: '["/asp"]'
+      KOPIUR_IGNORE_RULES: '["/asp", "/lost+found"]'
   components:
     - ../../../../components/zeroscaler
     - ../../../../components/kopiur/backup
