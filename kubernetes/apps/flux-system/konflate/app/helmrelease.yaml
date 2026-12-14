@@ -44,6 +44,11 @@ spec:
       annotations:
         gatus.home-operations.com/endpoint: |-
           conditions: ["[STATUS] == 200"]
+        gethomepage.dev/enabled: "true"
+        gethomepage.dev/group: Management Tools
+        gethomepage.dev/name: Konflate
+        gethomepage.dev/icon: https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/png/konflate.png
+        gethomepage.dev/description: PR manifest diff renderer
       parentRefs:
         - name: envoy-external
           namespace: network

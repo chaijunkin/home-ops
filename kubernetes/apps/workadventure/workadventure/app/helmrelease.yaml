@@ -254,6 +254,11 @@ spec:
         annotations:
           gatus.home-operations.com/endpoint: |-
             conditions: ["[STATUS] == 404"]
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/group: Application Service
+          gethomepage.dev/name: WorkAdventure
+          gethomepage.dev/icon: https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/png/workadventure.png
+          gethomepage.dev/description: Multiplayer virtual world
         hostnames: [gather.cloudjur.com]
         parentRefs:
           - name: envoy-external

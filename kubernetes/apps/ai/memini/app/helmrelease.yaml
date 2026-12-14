@@ -85,6 +85,12 @@ spec:
         existingClaim: memini
     route:
       ui:
+        annotations:
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/group: Application Service
+          gethomepage.dev/name: Memini
+          gethomepage.dev/icon: mdi-memory
+          gethomepage.dev/description: Long-term AI memory
         enabled: true
         hostnames:
           - memini.cloudjur.com
