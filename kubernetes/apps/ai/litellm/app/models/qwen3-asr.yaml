@@ -8,7 +8,7 @@ spec:
   proxyRef: litellm
   params:
     model: openai/qwen3-asr
-    apiBase: http://192.168.1.149:8739/v1
+    apiBase: http://192.168.1.149:8732/v1
     apiKey: gufo-key
     additional:
       max_parallel_requests: 4

@@ -845,14 +845,72 @@
         checkEndpoint: /health
         ttl: 900
 
+      "qwen-image-2.1":
+        cmd: >-
+          podman run --rm --name llama-swap-qwen-image
+          -p 127.0.0.1:''${PORT}:8080
+          -v /var/lib/strix-halo-models:/models
+          -e HSA_OVERRIDE_GFX_VERSION=11.5.1
+          --device=/dev/kfd --device=/dev/dri
+          --group-add=keep-groups --ipc=host --ulimit=memlock=-1:-1
+          ghcr.io/gufo-org/toolboxes/gufo-runtime:0.40.0@sha256:5879bce86eafb25d8fcd2e60098461487b44084f5d31fd932ebf772038e7afec
+          gufo serve image
+          --host 0.0.0.0 --port 8080
+          --model /models/Qwen-Image-2.1
+          --served-model-name qwen-image-2.1
+        cmdStop: "podman rm -f -t 15 llama-swap-qwen-image"
+        checkEndpoint: /health
+        ttl: 300
+
+      "qwen3-tts":
+        cmd: >-
+          podman run --rm --name llama-swap-qwen3-tts
+          -p 127.0.0.1:''${PORT}:8080
+          -v /var/lib/strix-halo-models:/models
+          -e HSA_OVERRIDE_GFX_VERSION=11.5.1
+          --device=/dev/kfd --device=/dev/dri
+          --group-add=keep-groups --ipc=host --ulimit=memlock=-1:-1
+          ghcr.io/gufo-org/toolboxes/gufo-runtime:0.40.0@sha256:5879bce86eafb25d8fcd2e60098461487b44084f5d31fd932ebf772038e7afec
+          gufo serve tts
+          --host 0.0.0.0 --port 8080
+          --model /models/Qwen3-TTS-12Hz-1.7B
+          --served-model-name qwen3-tts
+        cmdStop: "podman rm -f -t 15 llama-swap-qwen3-tts"
+        checkEndpoint: /health
+        ttl: 300
+
+      "qwen3-asr":
+        cmd: >-
+          podman run --rm --name llama-swap-qwen3-asr
+          -p 127.0.0.1:''${PORT}:8080
+          -v /var/lib/strix-halo-models:/models
+          -e HSA_OVERRIDE_GFX_VERSION=11.5.1
+          --device=/dev/kfd --device=/dev/dri
+          --group-add=keep-groups --ipc=host --ulimit=memlock=-1:-1
+          ghcr.io/gufo-org/toolboxes/gufo-runtime:0.40.0@sha256:5879bce86eafb25d8fcd2e60098461487b44084f5d31fd932ebf772038e7afec
+          gufo serve asr
+          --host 0.0.0.0 --port 8080
+          --model /models/Qwen3-ASR-1.7B
+          --served-model-name qwen3-asr
+        cmdStop: "podman rm -f -t 15 llama-swap-qwen3-asr"
+        checkEndpoint: /health
+        ttl: 300
+
     groups:
       flash-next:
         swap: true
-        exclusive: true
+        exclusive: false
         members:
           - qwen3.8-flash-next
           - qwen3.8-flash-next-uncensored
           - qwen4-35b-a3b
+          - qwen-image-2.1
+      audio:
+        swap: true
+        exclusive: false
+        members:
+          - qwen3-tts
+          - qwen3-asr
   '';
 
   systemd.services.llama-swap = {
@@ -863,9 +921,9 @@
     path = [ pkgs.podman pkgs.coreutils ];
     serviceConfig = {
       Type = "simple";
-      ExecStartPre = "-${pkgs.podman}/bin/podman rm -f llama-swap-qwen38-flash-next llama-swap-qwen38-flash-next-uncensored llama-swap-qwen4-35b-a3b";
+      ExecStartPre = "-${pkgs.podman}/bin/podman rm -f llama-swap-qwen38-flash-next llama-swap-qwen38-flash-next-uncensored llama-swap-qwen4-35b-a3b llama-swap-qwen-image llama-swap-qwen3-tts llama-swap-qwen3-asr";
       ExecStart = "${pkgs.llama-swap}/bin/llama-swap --config /etc/llama-swap/config.yaml --listen 0.0.0.0:8732";
-      ExecStopPost = "-${pkgs.podman}/bin/podman rm -f -t 15 llama-swap-qwen38-flash-next llama-swap-qwen38-flash-next-uncensored llama-swap-qwen4-35b-a3b";
+      ExecStopPost = "-${pkgs.podman}/bin/podman rm -f -t 15 llama-swap-qwen38-flash-next llama-swap-qwen38-flash-next-uncensored llama-swap-qwen4-35b-a3b llama-swap-qwen-image llama-swap-qwen3-tts llama-swap-qwen3-asr";
       Restart = "on-failure";
       RestartSec = "5s";
     };
