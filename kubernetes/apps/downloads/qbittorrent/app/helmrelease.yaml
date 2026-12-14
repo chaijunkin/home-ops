@@ -103,19 +103,27 @@ spec:
                 value: "true"
               - name: QBIT_ADDR
                 value: http://localhost:8080
-              # qbop still needs to log in to the Web API before it can write the forwarded port
-              # into listen_port, and it never has had credentials: the pod env had no QBIT_* vars,
-              # the secret has none, and qbop.sqlite3 holds 0 settings rows. That is why stats(qbit)
-              # shows last_checked=NULL across the whole history and no port_transition ever recorded
-              # qbit_synced_at.
+              # qbop has to log into the Web API before it can write the forwarded port into
+              # listen_port, and it never had credentials: no QBIT_* vars in the pod env, none in the
+              # secret, 0 rows in settings. That is why stats(qbit).last_checked is NULL across the
+              # whole history and no port_transition ever recorded qbit_synced_at.
               #
-              # Deliberately NOT added here: QBIT_USER/QBIT_PASS (or QBIT_API_KEY) pointing at
-              # qbittorrent-secret. app-template 5.3.0 validates secretKeyRef with
-              # additionalProperties:false (only name and key), so there is no way to express
-              # optional:true through this chart - and a non-optional ref on a key that does not
-              # exist yet would fail the pod, while adding the mapping to externalsecret.yaml before
-              # the Bitwarden field exists would fail the whole ExternalSecret and take gluetun's
-              # WireGuard keys with it. Land the Bitwarden field first, then the two env entries.
+              # These are the Bitwarden login credentials of the qbittorrent item, the same pair
+              # homepage already reads through the bitwarden-login store, so the properties are known
+              # to resolve. app-template 5.3.0 validates secretKeyRef with additionalProperties:false
+              # (name and key only) so an optional ref cannot be expressed here, which no longer
+              # matters now that both keys exist. QBIT_API_KEY is the alternative once one is issued:
+              # qBittorrent 5.2+ supports it and qbop sends it as a Bearer token.
+              - name: QBIT_USER
+                valueFrom:
+                  secretKeyRef:
+                    name: qbittorrent-secret
+                    key: QBIT_USER
+              - name: QBIT_PASS
+                valueFrom:
+                  secretKeyRef:
+                    name: qbittorrent-secret
+                    key: QBIT_PASS
             probes:
               liveness:
                 enabled: true
