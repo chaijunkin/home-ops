@@ -46,7 +46,7 @@ spec:
       app:
         annotations:
           gethomepage.dev/enabled: "true"
-          gethomepage.dev/group: Storage
+          gethomepage.dev/group: Utility Service
           gethomepage.dev/name: Picoshare
           gethomepage.dev/icon: https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/png/picoshare.png
         hostnames:

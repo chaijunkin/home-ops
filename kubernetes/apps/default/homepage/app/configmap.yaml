@@ -198,7 +198,7 @@ data:
   docker.yaml: ""
   settings.yaml: |
     title: Dashboard
-    favicon: https://github.com/walkxcode/dashboard-icons/blob/main/png/heimdall.png
+    favicon: https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/png/homepage.png
     theme: dark
     color: slate
     headerStyle: clean
@@ -240,6 +240,7 @@ data:
         style: column
         icon: mdi-chart-line
       Utility Service:
+        tab: General
         style: column
         icon: mdi-tools
       Platform Service:
