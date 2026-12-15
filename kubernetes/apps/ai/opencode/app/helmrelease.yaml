@@ -72,6 +72,12 @@ spec:
             port: *port
     route:
       app:
+        annotations:
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/group: Application Service
+          gethomepage.dev/name: OpenCode
+          gethomepage.dev/icon: https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/png/opencode.png
+          gethomepage.dev/description: AI coding agent UI
         hostnames: ["opencode.cloudjur.com"]
         parentRefs:
           - name: envoy-external

@@ -263,6 +263,12 @@ spec:
 
     route:
       home:
+        annotations:
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/group: Utility Service
+          gethomepage.dev/name: SparkyFitness
+          gethomepage.dev/icon: mdi-dumbbell
+          gethomepage.dev/description: Fitness and nutrition tracking
         hostnames: [fitness.cloudjur.com]
         parentRefs:
           - name: envoy-internal

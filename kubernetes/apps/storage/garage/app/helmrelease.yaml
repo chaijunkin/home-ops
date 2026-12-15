@@ -97,6 +97,11 @@ spec:
           gatus.home-operations.com/endpoint: |-
             conditions:
               - "[CONNECTED] == true"
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/group: Application Service
+          gethomepage.dev/name: Wiki
+          gethomepage.dev/icon: mdi-book-open-page-variant
+          gethomepage.dev/description: Knowledge wiki
         hostnames:
           - wiki.cloudjur.com
         parentRefs:
@@ -169,6 +174,12 @@ spec:
       # SecurityPolicy). Bucket `notes-web` — publish pipeline and first-time
       # bucket setup: vault runbook "Private Notes Reader Rollout".
       notes-web:
+        annotations:
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/group: Application Service
+          gethomepage.dev/name: Notes
+          gethomepage.dev/icon: mdi-note-text
+          gethomepage.dev/description: Obsidian notes reader
         hostnames:
           - read.cloudjur.com
         # Private-first: internal gateway only (LAN). Flipping this to

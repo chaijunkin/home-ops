@@ -42,6 +42,12 @@ spec:
       enabled: false
     httpRoute:
       enabled: true
+      annotations:
+        gethomepage.dev/enabled: "true"
+        gethomepage.dev/group: Observability Service
+        gethomepage.dev/name: Pyroscope
+        gethomepage.dev/icon: mdi-speedometer
+        gethomepage.dev/description: Continuous profiling
       hostnames:
         - pyroscope.cloudjur.com
       gateway:

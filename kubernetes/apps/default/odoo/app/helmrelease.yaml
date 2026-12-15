@@ -99,6 +99,12 @@ spec:
 
     route:
       app:
+        annotations:
+          gethomepage.dev/enabled: "true"
+          gethomepage.dev/group: Application Service
+          gethomepage.dev/name: Odoo
+          gethomepage.dev/icon: https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/png/odoo.png
+          gethomepage.dev/description: ERP and business suite
         hostnames:
           - odoo.cloudjur.com
           - erp.cloudjur.com

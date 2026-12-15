@@ -27,6 +27,12 @@ kind: HTTPRoute
 metadata:
   name: comfyui
   namespace: ai
+  annotations:
+    gethomepage.dev/enabled: "true"
+    gethomepage.dev/group: Application Service
+    gethomepage.dev/name: ComfyUI
+    gethomepage.dev/icon: https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/png/comfyui.png
+    gethomepage.dev/description: Node-based AI image studio
 spec:
   parentRefs:
     - name: envoy-internal

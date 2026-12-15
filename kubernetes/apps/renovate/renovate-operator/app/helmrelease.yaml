@@ -12,6 +12,12 @@ spec:
     fullnameOverride: renovate-operator
     route:
       enabled: true
+      annotations:
+        gethomepage.dev/enabled: "true"
+        gethomepage.dev/group: Management Tools
+        gethomepage.dev/name: Renovate
+        gethomepage.dev/icon: https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/png/renovate.png
+        gethomepage.dev/description: Dependency update automation
       hostnames:
         - renovate.cloudjur.com
       parentRefs:
