@@ -1,0 +1,70 @@
+# yaml-language-server: $schema=https://crd.cloudjur.com/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: miru
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: miru
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  dependsOn:
+    - name: kopiur
+      namespace: storage
+  values:
+    artworkCache:
+      diskDir: /tmp/miru-artwork
+    auth:
+      allowLocalLogin: true
+      mode: local
+    existingSecret: miru-secret
+    extraEnv:
+      - name: TZ
+        value: Asia/Kuala_Lumpur
+    httpRoute:
+      enabled: true
+      annotations:
+        gethomepage.dev/enabled: "true"
+        gethomepage.dev/group: Media Service
+        gethomepage.dev/name: Miru
+        gethomepage.dev/icon: tautulli.png
+        gethomepage.dev/description: Plex Stream Monitoring & Analytics
+      hostnames:
+        - miru.cloudjur.com
+      parentRefs:
+        - name: envoy-internal
+          namespace: network
+          sectionName: https
+      rules:
+        - matches:
+            - path:
+                type: PathPrefix
+                value: /
+          timeouts:
+            request: 0s
+    mediaServers:
+      servers:
+        - key: PLEX
+          type: plex
+          url: http://plex.media.svc.cluster.local:32400
+    metrics:
+      enabled: true
+      grafanaDashboard:
+        enabled: true
+      serviceMonitor:
+        enabled: true
+    persistence:
+      existingClaim: miru
+    server:
+      trustProxyHeaders: true
+    workload:
+      annotations:
+        reloader.stakater.com/auto: "true"
+      kind: Deployment

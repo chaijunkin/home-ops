@@ -1,0 +1,34 @@
+# yaml-language-server: $schema=https://crd.cloudjur.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: &app miru
+  namespace: media
+spec:
+  targetNamespace: media
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: *app
+  path: ./kubernetes/apps/media/miru/app
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  wait: false
+  interval: 1h
+  retryInterval: 1m
+  postBuild:
+    substitute:
+      APP: *app
+      KOPIUR_PUID: "1000"
+      KOPIUR_PGID: "1000"
+      KOPIUR_NONROOT: "true"
+  components:
+    - ../../../../components/kopiur/backup
+    - ../../../../components/kopiur/remote
+  dependsOn:
+    - name: openebs
+      namespace: storage
+    - name: plex
+      namespace: media
