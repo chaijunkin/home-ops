@@ -6,7 +6,7 @@
 ---
 
 ## Resources
-- **Project Repository:** [Maintainerr Source Code](https://github.com/jorenn92/Maintainerr)
+- **Project Repository:** [Maintainerr Source Code](https://github.com/Maintainerr/Maintainerr)
 - **Helm/Manifest Source:** `Unknown`
 
 ---
