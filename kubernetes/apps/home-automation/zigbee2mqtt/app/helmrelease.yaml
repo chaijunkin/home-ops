@@ -89,7 +89,7 @@ spec:
       app:
         annotations:
           gethomepage.dev/enabled: "true"
-          gethomepage.dev/group: Home Automation
+          gethomepage.dev/group: Application Service
           gethomepage.dev/name: Zigbee2MQTT
           gethomepage.dev/icon: https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/png/zigbee2mqtt.png
         hostnames:
