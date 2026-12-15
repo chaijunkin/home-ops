@@ -9,7 +9,8 @@ resources:
   # extAuth gate when the authentik proxy apps are live — entries already
   # codified in infrastructure/terraform/authentik/applications.tf.
   # - ./securitypolicy.yaml
-  - ./servicemonitor.yaml
+  # servicemonitor.yaml deliberately lives in ../monitoring, in a Kustomization
+  # that depends on this one. See the comment in ../ks.yaml before moving it back.
 configMapGenerator:
   - name: garage-configmap
     files:

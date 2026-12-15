@@ -5,8 +5,8 @@
 #
 # The credential is the only awkward part, and it is deliberate: /metrics has its own
 # authorization type, Authorization::MetricsToken, so it takes the config's metrics_token
-# and NOT admin_token. See externalsecret-metrics-token.yaml for why that is kept in a
-# Secret of its own rather than referenced from garage-secret.
+# and NOT admin_token. See ../app/externalsecret-metrics-token.yaml for why that is kept
+# in a Secret of its own rather than referenced from garage-secret.
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
