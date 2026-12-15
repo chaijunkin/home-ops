@@ -22,8 +22,9 @@ spec:
   postBuild:
     substitute:
       APP: *appname
-      APP_UID: "1000"
-      APP_GID: "1000"
+      KOPIUR_PUID: "1000"
+      KOPIUR_PGID: "1000"
+      KOPIUR_NONROOT: "true"
       KOPIUR_CLAIM: maintainerr-data
   prune: true
   sourceRef:

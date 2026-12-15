@@ -24,7 +24,9 @@ spec:
           app:
             image:
               repository: ghcr.io/maintainerr/maintainerr
-              tag: 3.33.0@sha256:124b53cfec9c17dae03a69243b0a2e7b6de740150112b5210b784ce8fa0a2852
+              tag: 3.34.0@sha256:89dc965ed21a531b30580219ba3b9903bcc201427f8abf2efc5ff2b2ffec4e2f
+            env:
+              TZ: Asia/Kuala_Lumpur
             probes:
               liveness:
                 enabled: true
@@ -62,6 +64,6 @@ spec:
         annotations:
           gethomepage.dev/enabled: "true"
           gethomepage.dev/group: Media Service
-          gethomepage.dev/name: maintainerr
-          gethomepage.dev/icon: https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/png/mmaintainerr.png
+          gethomepage.dev/name: Maintainerr
+          gethomepage.dev/icon: https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/png/maintainerr.png
           gethomepage.dev/description: Media Retention Manager
