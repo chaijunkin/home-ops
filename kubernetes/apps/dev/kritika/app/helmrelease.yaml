@@ -118,8 +118,14 @@ spec:
             expr: pr.fork
         settle: 15s
 
+      # 45m was the binding constraint, not a safety net: of 30 runs that ended
+      # "agent stopped: canceled" in the server log, 11 died at 45.1-45.3 min, while successful
+      # reviews median 13.7 min and the large PRs that *did* finish landed at 42-44 min. Only 2 of
+      # 50 failing steps involved a real upstream 429, so the rest were reviews that ran out of
+      # budget rather than reviews that failed. 70m leaves ~60% headroom over the 44 min the
+      # biggest observed success needed.
       agent:
-        timeout: 45m
+        timeout: 70m
 
     # Pod resources. The LimitRange in `dev` only sets a memory default *request* (64Mi), so
     # without limits here a review would be able to take the node's remaining memory: the same
@@ -131,12 +137,15 @@ spec:
       limits:
         memory: 1Gi
 
-    # Runner Jobs: activeDeadlineSeconds bounds the Kubernetes Job execution.
-    # Set to 1 hour (3600s) to give multi-step reviews plenty of headroom.
+    # Runner Jobs: activeDeadlineSeconds bounds the Kubernetes Job execution. It has to stay above
+    # agent.timeout, otherwise the Job kills a review that the agent was still within budget for:
+    # 4800s (80m) against a 70m agent timeout keeps the agent timeout binding and leaves the Job as
+    # a backstop for a hung runner. The old 3600s was never reached, because the agent gave up at
+    # 45m first.
     runner:
       jobTemplate:
         spec:
-          activeDeadlineSeconds: 3600
+          activeDeadlineSeconds: 4800
           ttlSecondsAfterFinished: 3600
       podTemplate:
         spec:
