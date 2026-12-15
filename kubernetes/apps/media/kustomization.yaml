@@ -20,6 +20,7 @@ resources:
   - ./soulsync/ks.yaml
   - ./syncthing/ks.yaml
   - ./tautulli/ks.yaml
+  - ./miru/ks.yaml
   - ./watchstate/ks.yaml
     ### WISHLIST
     # - ./paperless/ks.yaml
