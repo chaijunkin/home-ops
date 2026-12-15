@@ -31,5 +31,7 @@ jobs:
         with:
           persist-credentials: false
 
+      # The checker is stdlib-only on purpose: this runner has no uv, and installing PyYAML
+      # with pip trips PEP 668 on newer images. Nothing here needs either.
       - name: Verify group integrity from manifests
-        run: uv run --quiet --with pyyaml --no-project python scripts/verify_homepage_groups.py
+        run: python3 scripts/verify_homepage_groups.py

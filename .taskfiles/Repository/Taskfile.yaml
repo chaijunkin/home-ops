@@ -58,3 +58,9 @@ tasks:
     cmd: python3 {{.SCRIPTS_DIR}}/sync_service_docs.py --all --check
     preconditions:
       - test -f {{.SCRIPTS_DIR}}/sync_service_docs.py
+
+  check-homepage:
+    desc: Verify Homepage dashboard groups (approved names, case, layout entries, tabs) from Git only
+    cmd: python3 {{.SCRIPTS_DIR}}/verify_homepage_groups.py
+    preconditions:
+      - test -f {{.SCRIPTS_DIR}}/verify_homepage_groups.py
