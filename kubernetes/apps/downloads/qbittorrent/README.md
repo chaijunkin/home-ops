@@ -36,6 +36,16 @@
   image bump or a qBittorrent exporter with the WebUI password (which lives only on the PVC), and the
   obvious "queue depth unchanged for N hours" rule was rejected because one legitimately slow torrent
   freezes the depth just as well.
+- **Port forwarding is watched by `MediaPortForwardUnavailable` and `MediaPortForwardUnmonitored`.**
+  The 2026-12-11 loss of the forwarded port sat unnoticed for three days, so both halves are covered:
+  the *state* (gluetun's access log keeps recording the 22-byte `{"port":0,"ports":[]}` answer, or the
+  forwarding service refuses to start) and the *blindness* (`absent_over_time` on the poll itself,
+  because while nothing was polling no value-based rule could ever have fired). The byte thresholds
+  come from the wire format, not guesswork: 22 B is the empty answer, any real port is >= 28 B. Note
+  that `absent()` is not valid LogQL and gluetun v3.41.3 attempts forwarding **once per VPN session**
+  (`internal/vpn/tunnelup.go` → the update branch of `internal/portforward/loop.go` never re-arms a
+  retry), so a restart cannot fix a refused NAT-PMP request and a single success line per session rules
+  out any "count the successes" design.
 - **`QBT_WEBUI_PORT` and `QBT_TORRENTING_PORT` do not configure the container.** Nothing in the image
   reads them (the only `QBT_*` string in `qbittorrent-nox` is `QBT_PARAMETER_NAME`, and the entrypoint
   only seeds `/defaults/qBittorrent.conf` when the config is missing); in the manifest they are YAML

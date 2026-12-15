@@ -30,3 +30,49 @@ groups:
             make progress: kubectl -n downloads logs deploy/qbittorrent -c gluetun | tail -50
         labels:
           severity: critical
+      # Port forwarding died on 2026-12-11 19:05Z and nobody noticed for three days: qBittorrent has
+      # no metrics endpoint, the pinned gluetun (v3.41.3) predates its exporter, and qbop wrote its
+      # failure only to /opt/qbop/log, which is tmpfs. Since #2748 qbop asks gluetun for the port
+      # every ~45 s, which puts a readable answer in gluetun's access log - the only externally
+      # observable state the forwarding path has. Measured on the live pod:
+      #   empty answer   {"port":0,"ports":[]}          -> "GET /v1/portforward wrote 22B"  (21/poll)
+      #   any real port  {"port":1234,"ports":[1234]}   -> 28B minimum, 30B for a 5-digit port
+      # so "(1[0-9]|2[0-2])B" can only ever be the empty answer, and because the poll repeats it is a
+      # state signal rather than an event one. gluetun also logs the refusal once per tunnel session
+      # ("starting port forwarding service: ... recvfrom: connection refused - make sure you have
+      # +pmp at the end of your OpenVPN username"), which names the cause, so the alternation carries
+      # the diagnosis even when only that line is fresh.
+      #
+      # Warning, not critical: no torrent in the library is flagged private, so there is no ban
+      # exposure - the cost is inbound connectivity and share ratio only - and the fix is a Proton
+      # entitlement outside this repo. Raise to critical once forwarding is known-good, because then
+      # its absence is a fault rather than a standing known gap.
+      # Re-verify the byte thresholds with scripts/041-final-check-alert-expressions.sh (in the
+      # media-agent investigation folder) if the gluetun image or qbop's polling ever changes.
+      - alert: MediaPortForwardUnavailable
+        expr: |
+          sum(count_over_time({namespace="downloads", container="gluetun"} |~ "(?i)((GET|POST) /v1/portforward wrote (1[0-9]|2[0-2])B|starting port forwarding service:)"[15m])) > 0
+        for: 15m
+        annotations:
+          summary: >-
+            the download pod has had no forwarded port for 15 m: gluetun keeps answering "port":0
+            to qbop or refuses to start its forwarding service. Check
+            kubectl -n downloads exec deploy/qbittorrent -c app -- curl -s http://127.0.0.1:8000/v1/portforward
+            and kubectl -n downloads logs deploy/qbittorrent -c gluetun | grep -i "port forwarding"
+        labels:
+          severity: warning
+      # The other half of the same blindness: during the outage nothing was polling at all, so no
+      # rule about the port's value could ever have fired. qbop polls every ~45 s, so 15 m of
+      # silence means the chain stopped being exercised (qbop dead, PORT_SOURCE or GLUETUN_ADDR
+      # drifted, or the control-server port changed) and forwarding is once again unobserved.
+      - alert: MediaPortForwardUnmonitored
+        expr: |
+          absent_over_time({namespace="downloads", container="gluetun"} |~ "GET /v1/portforward" [15m])
+        for: 15m
+        annotations:
+          summary: >-
+            nobody has queried gluetun's /v1/portforward for 30 m, so port-forwarding state is
+            unobserved: kubectl -n downloads logs deploy/qbittorrent -c qbop --tail=50 and confirm
+            PORT_SOURCE=gluetun still points at http://127.0.0.1:8000
+        labels:
+          severity: warning
