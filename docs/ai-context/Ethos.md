@@ -50,15 +50,31 @@ These are non-negotiable. Violating them undermines the entire knowledge base.
 
 Better to say "see the HelmRelease for details" than guess incorrectly.
 
-### Rule 3: Never Use Actual Domain Names or Secrets
+### Rule 3: Never Commit Secret Material
 
-**Why**: This is a public repository. Actual values leak information and create security exposure.
+**Why**: This is a public repository. Credentials are a real exposure; hostnames are not.
 
-**Always use placeholders**:
-- `${SECRET_DOMAIN}` - The primary domain (in hostnames, URLs, DNS records)
-- `<REDACTED>` - When showing example values in documentation
+**Never commit anything that authenticates or decrypts** - API keys, tokens, passwords, private keys,
+TOTP/OAuth secrets, seed phrases. They live outside Git: 101 `ExternalSecret` manifests read from
+Bitwarden at runtime, and the one value that must exist in Git is encrypted
+(`kubernetes/components/common/sops/secret.sops.yaml`). Nothing else needs a placeholder, because
+nothing else is secret.
 
-**The test**: Grep for known secrets should return zero results in docs.
+**Real hostnames are expected, not redacted.** `${SECRET_DOMAIN}` survives only in this capsule and
+its sibling docs - it appears nowhere under `kubernetes/**`, and it cannot: Flux cannot reconcile a
+placeholder, and `scripts/sync_service_docs.py` builds the catalogue from live HTTPRoutes. The domain
+is registered and its records resolve in public DNS, so a hostname discloses reachability that
+already exists publicly rather than any authority to use it. Use `<REDACTED>` only inside verbatim
+snippets quoted from upstream docs.
+
+**The test**: grepping for secret material must return zero results in docs and manifests. Grepping
+for the domain will not return zero - the ~1,400 occurrences under `kubernetes/**` are the
+configuration itself.
+
+**Still open**: `docs/services-list.md` prints non-routable LoadBalancer endpoints alongside
+hostnames (e.g. `10.10.30.8:6379`). They are unreachable from the Internet but they do map the LAN,
+which is a different judgement from publishing a public hostname. Until that call is made, do not
+introduce internal addresses into narrative docs.
 
 ---
 
