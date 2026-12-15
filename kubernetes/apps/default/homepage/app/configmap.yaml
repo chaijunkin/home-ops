@@ -219,6 +219,10 @@ data:
         tab: General
         style: column
         icon: mdi-download-circle
+      Utility Service:
+        tab: General
+        style: column
+        icon: mdi-tools
       Developer:
         tab: Platform
         style: column
@@ -239,10 +243,6 @@ data:
         tab: Platform
         style: column
         icon: mdi-chart-line
-      Utility Service:
-        tab: General
-        style: column
-        icon: mdi-tools
       Platform Service:
         tab: Platform
         style: column
