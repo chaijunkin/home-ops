@@ -56,7 +56,7 @@ spec:
               - env:
                   - name: DEBIAN_FRONTEND
                     value: noninteractive
-                image: ghcr.io/chaijunkin/forgejo-runner:2026.11.30@sha256:92851df45c6edc129115feaa625e9b00fd667fce35695bf34959b7bcaa396422
+                image: ghcr.io/chaijunkin/forgejo-runner:2026.12.03@sha256:70120559e1635b4b279903caf681bcc07ee6bdd8e1a383f5b41413db451926f9
                 imagePullPolicy: IfNotPresent
                 name: main
                 resources:
