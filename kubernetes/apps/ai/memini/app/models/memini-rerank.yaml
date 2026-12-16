@@ -20,7 +20,7 @@ metadata:
 spec:
   modelRef: memini-rerank
   runtime: llamacpp
-  image: ghcr.io/ggml-org/llama.cpp:server@sha256:01f079003282151449ae212b690633a1493c892d1828e69f5cf6adbb4e76e2ef
+  image: ghcr.io/ggml-org/llama.cpp:server@sha256:d7bc6cb6d0c55b20fa7e61fc2dc1398190b89e8911b9cac146fe2aee7a9efcbe
   replicas: 1
   priority: normal
   contextSize: 16384
