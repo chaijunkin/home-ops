@@ -25,7 +25,7 @@ spec:
           main:
             image:
               repository: ghcr.io/chaijunkin/linux-utility
-              tag: rolling@sha256:a68934795e72177f991129164ce4dec0d796645b65b15c7e9705c646b8d5b24e
+              tag: rolling@sha256:3e643bb29ca7620990a3d3b8e11f85a576ad6f376e091f8793b0aefb7bf12128
             command:
               - /bin/bash
               - /app/opnsense-backup.sh
