@@ -23,6 +23,13 @@ sonarr:
       - trash_id: 20e0fc959f1f1704bed501f23bdae76f # [Anime] Remux-1080p
         reset_unmatched_scores:
           enabled: true
+        # All 61 anime series are on this profile. Sonarr owns /media/Anime and only IMPORTS what
+        # autobangumi already downloaded (Mikan RSS -> qBittorrent, language: zh), so letting it
+        # upgrade is pure churn: 469 of those series' 536 files (502 GB, mostly WEBDL-1080p) score
+        # below the guide's Remux cutoff, and 13 RSS-enabled indexers would re-grab them as remuxes
+        # one episode at a time. Keep the anime CF scoring, stop the re-downloading.
+        upgrade:
+          allowed: false
       - trash_id: 72dae194fc92bf828f32cde7744e51a1 # WEB-1080p
         reset_unmatched_scores:
           enabled: true
