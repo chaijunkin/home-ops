@@ -63,3 +63,28 @@
   `qbittorrent-secret` and name exactly one provider server. When that server degrades, gluetun loops
   on its healthcheck and every torrent stops; there is no failover, so the remedy is a fresh endpoint
   or config from the provider, not a cluster change.
+- **Whether port forwarding works at all is decided while generating the provider config, not in the
+  cluster.** Proton answers NAT-PMP only if the WireGuard config was generated on a **P2P** server with
+  `Select VPN options -> NAT-PMP (Port Forwarding)` ticked and **Moderate NAT off** (the two features are
+  mutually exclusive). That checkbox is **unchecked by default and is not gated by server choice**, so a
+  default "Create" silently yields a peer that refuses the request — gluetun logs
+  `getting external IPv4 address: ... read udp 10.2.0.2:...*5351: recvfrom: connection refused` and
+  `/v1/portforward` returns the 22-byte empty answer forever. Because forwarding is attempted once per
+  VPN session (above), no restart, rollout or value tweak can recover it; the config has to be
+  regenerated with the box ticked. Proton's own picker shows P2P servers with a `P` marker.
+- **Rotating that config is one write to four fields, and three stores with two pull-only steps.** The
+  values live in Bitwarden, not Git: item `f28a7000-9e7b-47b4-91db-3afce8393773` (display name
+  `qbittorent-secret` — misspelled, so searching the vault for "qbittorrent" returns nothing) with hidden
+  fields `qbittorrent_vpn_endpoint_ip`, `qbittorrent_wireguard_public_key`,
+  `qbittorrent_wireguard_private_key` and `qbittorrent_wireguard_addresses`. They are one provider config
+  and must be replaced together. External Secrets then copies them into `qbittorrent-secret` on a
+  **pull-only** `refreshInterval: 1h` — nothing pushes from the vault, and the `Ready` condition's
+  `lastTransitionTime` is not a last-sync timestamp, so 0-60 min of apparent staleness is normal — and
+  gluetun reads the four values **once at container start**, so `kubectl rollout restart` is what actually
+  applies them. Verify in that order: Secret holds the new endpoint, gluetun logs `port forwarded is <N>`,
+  `/v1/portforward` returns >= 28 B.
+- **qbop reconciles the granted port into qBittorrent, and its log is on the PVC, not in `kubectl logs`.**
+  With `PORT_SOURCE=gluetun` it polls `http://127.0.0.1:8000/v1/portforward` every 45 s and, once three
+  polls agree, writes `listen_port` through the Web API, logging `qBit port has been updated to <N>` to
+  `/opt/qbop/log/qbop.log`. The mapping is therefore self-healing across restarts rather than manually
+  copied, and it is why qbop needs `QBIT_USER`/`QBIT_PASS` while the app container needs neither.
