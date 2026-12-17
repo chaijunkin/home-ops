@@ -80,6 +80,7 @@ jobs:
             curl -fsSL "https://github.com/siderolabs/talos/releases/download/${TALOS_VERSION}/talosctl-linux-${TALOS_ARCH}" -o "$HOME/.local/bin/talosctl"
             chmod +x "$HOME/.local/bin/talosctl"
             echo "$HOME/.local/bin" >> $GITHUB_PATH
+            export PATH="$HOME/.local/bin:$PATH"
           fi
           talosctl version --client
 
