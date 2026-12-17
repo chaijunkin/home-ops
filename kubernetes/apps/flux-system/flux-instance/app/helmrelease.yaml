@@ -41,7 +41,7 @@ spec:
             target:
               kind: Deployment
               name:
-                (kustomize-controller|helm-controller|source-controller)
+                (kustomize-controller|source-controller)
                 # Increase the memory limits
           - patch: |
               apiVersion: apps/v1
@@ -136,3 +136,18 @@ spec:
             target:
               kind: Deployment
               name: source-controller
+              # Fewer concurrent HelmRelease reconciles, because upgrades pull images and roll
+              # workloads on the only node. With DefaultToRetryOnFailure enabled, a failed release
+              # re-queues every 5m (helm-controller's built-in default retry interval), so a batch
+              # of them occupies every worker for as long as the pull backlog lasts: on 2026-12-16
+              # 24 releases retried like this for ~3h at --concurrent=4.
+          - patch: |
+              - op: add
+                path: /spec/template/spec/containers/0/args/-
+                value: --concurrent=2
+              - op: add
+                path: /spec/template/spec/containers/0/args/-
+                value: --requeue-dependency=15s
+            target:
+              kind: Deployment
+              name: helm-controller
