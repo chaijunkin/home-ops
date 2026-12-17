@@ -38,4 +38,4 @@ Every app README links its Product Requirements/Reference page:
 
 1. Edit generator inputs (`APP_KNOWLEDGE`) or vault pages — not outputs.
 2. `task repository:sync-docs` then `task repository:check-docs` (drift gate must exit 0 before PR).
-3. Public-repo rule: `${SECRET_DOMAIN}` / `<REDACTED>` placeholders only (Ethos Rule 3); deep explanations belong in the vault, not inline prose.
+3. Public-repo rule: never commit secret material — credentials come from `ExternalSecret` (Bitwarden) or, rarely, SOPS. Real hostnames stay as-is in manifests and generated catalogues; `${SECRET_DOMAIN}` is for illustrative snippets only (Ethos Rule 3). Deep explanations belong in the vault, not inline prose.
