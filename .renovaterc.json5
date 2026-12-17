@@ -63,6 +63,37 @@
       automergeType: "branch",
       ignoreTests: true,
     },
+    {
+      description: "Auto-merge safe app patch, minor, and digest updates",
+      matchFileNames: ["kubernetes/apps/**", "kubernetes/components/**"],
+      matchUpdateTypes: ["minor", "patch", "digest"],
+      automerge: true,
+      automergeType: "pr",
+      minimumReleaseAge: "3 days",
+      ignoreTests: false,
+    },
+    {
+      description: "Require manual review for core cluster namespaces",
+      matchFileNames: [
+        "kubernetes/apps/cert-manager/**",
+        "kubernetes/apps/database/**",
+        "kubernetes/apps/external-secrets/**",
+        "kubernetes/apps/flux-system/**",
+        "kubernetes/apps/kube-system/**",
+        "kubernetes/apps/network/**",
+        "kubernetes/apps/renovate/**",
+        "kubernetes/apps/rook-ceph/**",
+        "kubernetes/apps/security/**",
+        "kubernetes/apps/storage/**",
+        "kubernetes/apps/system-upgrade/**",
+      ],
+      automerge: false,
+    },
+    {
+      description: "Require manual review for shared base charts and core components",
+      matchPackageNames: ["/app-template/", "/talos/", "/authentik/"],
+      automerge: false,
+    },
     // Grouping rules
     {
       description: "Actions Runner Controller Group",
