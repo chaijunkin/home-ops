@@ -25,6 +25,9 @@ spec:
         reloader.stakater.com/auto: "true"
       deploymentStrategy:
         type: RollingUpdate
+      env:
+        - name: AUTHENTIK_WEB__BASE_URL
+          value: https://auth.cloudjur.com
       envFrom: &envFrom
         - secretRef:
             name: authentik-secret

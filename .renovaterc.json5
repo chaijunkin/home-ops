@@ -154,6 +154,11 @@
       matchPackageNames: ["/external-dns"],
       allowedVersions: "<1.20.0",
     },
+    {
+      description: "Hold postgres-backup-local at v18 until CNPG upgrades to PG 19",
+      matchPackageNames: ["/postgres-backup-local/"],
+      allowedVersions: "<19",
+    },
     // Labeling rules
     {
       matchUpdateTypes: ["major"],

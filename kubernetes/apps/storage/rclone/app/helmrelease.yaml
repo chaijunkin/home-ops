@@ -21,10 +21,6 @@ spec:
               tag: 1.76.1@sha256:62dae32d3bf7a5d665b6bdb184ae8a154f94a4ef3481de0172d9f25768166134
             args:
               - rcd
-              - --rc-web-gui
-              - --rc-web-gui-update
-              - --rc-web-gui-force-update
-              - --rc-web-gui-no-open-browser
               - --rc-addr=:$(HTTP_PORT)
               - --rc-enable-metrics
               - --metrics-addr=:$(METRICS_PORT)
