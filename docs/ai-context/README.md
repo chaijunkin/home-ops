@@ -15,6 +15,7 @@ Rather than relying on a monolithic `AGENTS.md` file, context is split into doma
 - [PLANNING.md](./PLANNING.md) - Collaborative planning lifecycle for AI-assisted work.
 - [WORKFLOWS.md](./WORKFLOWS.md) - Operational rules, GitOps pipelines, and Taskfile enforcement.
 - [TOOLS.md](./TOOLS.md) - Documentation on the specific tooling in use (Flux, SOPS, Taskfile).
+- [AGENT-ACCESS.md](./AGENT-ACCESS.md) - Agent access matrix (CLI, REST API, Chrome DevTools, MCP) across cluster and external services.
 
 ### AI Writing Guides
 - [writing-documentation.md](./writing-documentation.md) - Philosophy for writing documentation as wisdom triggers.
