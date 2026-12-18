@@ -35,7 +35,12 @@ spec:
               MEMINI_DEMOTE_AFTER: 1440h
               MEMINI_DISTILL_ON_WRITE: "true"
               MEMINI_REEMBED_ON_MODEL_CHANGE: "true"
-              MEMINI_EMBED_BASE_URL: http://litellm.ai:4000/v1
+              # HTTPS, never http://litellm.ai:4000: since chart v0.7.46 these clients send the LiteLLM
+              # key on every call, and the OpenAI Go SDK refuses a bearer token over plaintext HTTP to a
+              # non-loopback host — the endpoint is dropped at client construction and every namespace
+              # silently degrades to keyword-only recall. This name already resolves in-cluster to the
+              # internal Envoy VIP (Let's Encrypt wildcard cert), so the call does not hairpin.
+              MEMINI_EMBED_BASE_URL: https://litellm.cloudjur.com/v1
               MEMINI_EMBED_MODEL: embed
               MEMINI_EMBED_DIMS: "1024"
               MEMINI_EMBED_MAX_CONCURRENCY: "2"
@@ -43,11 +48,11 @@ spec:
               MEMINI_EMBED_QUERY_PREFIX:
                 "Instruct: Given a user message, retrieve
                 relevant past memories\nQuery: "
-              MEMINI_LLM_BASE_URL: http://litellm.ai:4000/v1
+              MEMINI_LLM_BASE_URL: https://litellm.cloudjur.com/v1
               MEMINI_LLM_MODEL: memini-summary
               MEMINI_LOG_FORMAT: json
               MEMINI_RECALL_MIN_SEMANTIC_SCORE: "0.46"
-              MEMINI_RERANK: http://litellm.ai:4000/v1
+              MEMINI_RERANK: https://litellm.cloudjur.com/v1
               MEMINI_RERANK_MODEL: memini-rerank
               MEMINI_RERANK_POOL: "50"
               MEMINI_RERANK_MAX_BATCH_CHARS: "120000"
