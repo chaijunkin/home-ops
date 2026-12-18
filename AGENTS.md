@@ -12,6 +12,7 @@ Before planning work or making modifications, review the specialized context fil
 4. **@docs/ai-context/NETWORKING.md** - Traffic flows, DNS, and Gateway API
 5. **@docs/ai-context/WORKFLOWS.md** - How to deploy, validate, and use Taskfiles
 6. **@docs/ai-context/TOOLS.md** - CLI commands, external services, and IaC tools
+7. **@docs/ai-context/AGENT-ACCESS.md** - Agent access matrix (CLI, REST API, Chrome DevTools, MCP) and service catalogue
 
 ## Critical Invariants
 
