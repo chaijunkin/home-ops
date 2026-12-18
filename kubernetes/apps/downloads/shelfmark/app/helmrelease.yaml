@@ -69,6 +69,25 @@ spec:
               # ENV values always win"), so the provider choice survives a PVC loss.
               # The key itself comes from shelfmark-secret, never inline here.
               HARDCOVER_ENABLED: "true"
+              # Anna's Archive shut down on 2026-12-16 (enforcement action, upstream calibrain/shelfmark#1882).
+              # It was this instance's only enabled direct-download provider: registry.enabled_providers() returned
+              # ["Anna's Archive"] alone, because OceanofPDF had no mirror URL and no SOURCE_PRIORITY entry -- and a
+              # saved list without that entry counts as OFF (oceanofpdf._is_switched_on). The mirrors are still set on
+              # the PVC (/config/plugins/*.json), but nothing reconciles those files, so declare them here.
+              #
+              # OceanofPDF is the only provider in v1.8.0 besides AA that searches on its own. Z-Library and Welib are
+              # download-only: mirrors.get_{zlib,welib}_url_template() return "{base}/md5/{md5}", keyed by an md5 that
+              # used to come from an AA search hit. Upstream plans a real Welib parser (#1881), then revisit both.
+              OCEANOFPDF_MIRROR_URLS: https://oceanofpdf.com
+              # OrderableListField parses its env value as JSON, not CSV (settings_registry._parse_env_value), so a
+              # comma-separated string silently falls back to the field default. Defaults already enable oceanofpdf;
+              # stating it keeps that true if the defaults ever change.
+              SOURCE_PRIORITY: '[{"id": "aa-slow-nowait", "enabled": true}, {"id": "aa-slow-wait", "enabled": true}, {"id": "welib", "enabled": true}, {"id": "zlib", "enabled": true}, {"id": "oceanofpdf", "enabled": true}]'
+              # OceanofPDF sits behind a Cloudflare turnstile that takes ~75-80s to solve here, so the default
+              # 60000 ms always lost it ("Error solving the challenge. Timeout after 60.0 seconds." -> HTTP 500).
+              # Shelfmark passes this straight through as FlareSolverr's maxTimeout; read_timeout is
+              # timeout/1000 + 15 capped at 120, so 120000 stays inside the cap instead of being clipped.
+              EXT_BYPASSER_TIMEOUT: "120000"
             probes:
               liveness: &probe
                 enabled: true
