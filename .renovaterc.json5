@@ -12,7 +12,12 @@
   // which put 24 HelmReleases into ProgressDeadlineExceeded for ~3h and took `mealie-0` down
   // for 1h40m. Creation limits do not bound merges, so the merge side is bounded here instead.
   // prConcurrentLimit pins Renovate's own default explicitly rather than changing it.
+  // prHourlyLimit must be re-asserted rather than assumed: the estate preset extends
+  // :disableRateLimiting, which sets it to 0 (no limit), so Renovate would otherwise open branches
+  // as fast as it resolves them. It belongs here and not in a packageRule because Renovate rejects
+  // a packageRule that carries no match*/exclude* selector.
   prConcurrentLimit: 10,
+  prHourlyLimit: 2,
   automergeSchedule: ["after 10pm and before 6am every day"],
   packageRules: [
     // Auto-merge rules
