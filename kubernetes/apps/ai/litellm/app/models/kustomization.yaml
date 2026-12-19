@@ -46,6 +46,7 @@ resources:
   - ./qwen3.8-flash-next.yaml
   - ./qwen3.8-flash-next-uncensored.yaml
   - ./qwen4-35b-a3b.yaml
+  - ./qwen4-35b-a3b-uncensored.yaml
   - ./free-pool.yaml
   - ./implementation-pool.yaml
   - ./local-pool.yaml
