@@ -7,17 +7,17 @@ spec:
   modelName: frontier-pool
   proxyRef: litellm
   params:
-    model: hosted_vllm/qwen3.8-flash-next
+    model: hosted_vllm/qwen4-35b-a3b
     apiBase: http://192.168.1.149:8732/v1
     apiKey: gufo-key
     additional:
       temperature: 1.0
       top_p: 0.95
       order: 1
-      max_parallel_requests: 2
+      max_parallel_requests: 4
   info:
     mode: chat
-    maxInputTokens: 245760
+    maxInputTokens: 200000
     maxOutputTokens: 24576
     supportsFunctionCalling: true
     supportsVision: true

@@ -14,8 +14,8 @@ spec:
         tiers:
           SIMPLE: local-pool-chat
           MEDIUM: local-pool-chat
-          COMPLEX: qwen3.8-flash-next
-          REASONING: qwen3.8-flash-next
+          COMPLEX: qwen4-35b-a3b
+          REASONING: qwen4-35b-a3b
         classifier_type: llm
         classifier_llm_config:
           model: local-pool-chat

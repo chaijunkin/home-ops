@@ -2,22 +2,22 @@
 apiVersion: litellm.home-operations.com/v1alpha1
 kind: LiteLLMModel
 metadata:
-  name: local-pool-flash-next
+  name: local-pool-qwen4
 spec:
   modelName: local-pool
   proxyRef: litellm
   params:
-    model: hosted_vllm/qwen3.8-flash-next
+    model: hosted_vllm/qwen4-35b-a3b
     apiBase: http://192.168.1.149:8732/v1
     apiKey: gufo-key
     additional:
       temperature: 1.0
       top_p: 0.95
       order: 1
-      max_parallel_requests: 2
+      max_parallel_requests: 4
   info:
     mode: chat
-    maxInputTokens: 245760
+    maxInputTokens: 200000
     maxOutputTokens: 24576
     supportsFunctionCalling: true
     supportsVision: true
@@ -48,22 +48,22 @@ spec:
 apiVersion: litellm.home-operations.com/v1alpha1
 kind: LiteLLMModel
 metadata:
-  name: local-pool-chat-flash-next
+  name: local-pool-chat-qwen4
 spec:
   modelName: local-pool-chat
   proxyRef: litellm
   params:
-    model: hosted_vllm/qwen3.8-flash-next
+    model: hosted_vllm/qwen4-35b-a3b
     apiBase: http://192.168.1.149:8732/v1
     apiKey: gufo-key
     additional:
       temperature: 1.0
       top_p: 0.95
       order: 1
-      max_parallel_requests: 2
+      max_parallel_requests: 4
   info:
     mode: chat
-    maxInputTokens: 245760
+    maxInputTokens: 200000
     maxOutputTokens: 24576
     supportsFunctionCalling: true
     supportsVision: true
