@@ -838,11 +838,11 @@
           --mmproj /models/qwen4-35b-a3b/mmproj-BF16.gguf
           --served-model-name qwen4-35b-a3b
           --speculative mtp
-          --cache-ram-bytes 17179869184
+          --cache-ram-bytes 8589934592
           --cache-disk /models/cache-q4
           --cache-disk-bytes 17179869184
           --context 200000
-          --sessions 4
+          --sessions 3
           --max-pending 16
           --stall-timeout-ms 90000
         cmdStop: "podman rm -f -t 15 llama-swap-qwen4-35b-a3b"
@@ -863,11 +863,11 @@
           --mmproj /models/qwen4-35b-a3b-uncensored/mmproj-BF16.gguf
           --served-model-name qwen4-35b-a3b-uncensored
           --speculative mtp
-          --cache-ram-bytes 17179869184
+          --cache-ram-bytes 8589934592
           --cache-disk /models/cache-q4-uncensored
           --cache-disk-bytes 17179869184
           --context 200000
-          --sessions 4
+          --sessions 3
           --max-pending 16
           --stall-timeout-ms 90000
         cmdStop: "podman rm -f -t 15 llama-swap-qwen4-35b-a3b-uncensored"
@@ -902,7 +902,6 @@
           --parallel 2
         cmdStop: "podman rm -f -t 15 llama-swap-muse-glimmer-1-5"
         checkEndpoint: /health
-        ttl: 900
 
       "qwen-image-2.1":
         cmd: >-
@@ -956,15 +955,23 @@
         ttl: 300
 
     groups:
-      flash-next:
+      qwen4:
         swap: true
         exclusive: false
         members:
-          - qwen3.8-flash-next
-          - qwen3.8-flash-next-uncensored
           - qwen4-35b-a3b
           - qwen4-35b-a3b-uncensored
+      glimmer:
+        swap: true
+        exclusive: false
+        members:
           - muse-glimmer-1.5
+      flash-next:
+        swap: true
+        exclusive: true
+        members:
+          - qwen3.8-flash-next
+          - qwen3.8-flash-next-uncensored
       image:
         swap: true
         exclusive: false

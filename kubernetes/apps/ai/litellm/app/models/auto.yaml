@@ -14,8 +14,8 @@ spec:
         tiers:
           SIMPLE: local-pool-chat
           MEDIUM: local-pool-chat
-          COMPLEX: qwen4-35b-a3b
-          REASONING: qwen4-35b-a3b
+          COMPLEX: muse-glimmer-1.5
+          REASONING: muse-glimmer-1.5
         classifier_type: llm
         classifier_llm_config:
           model: local-pool-chat

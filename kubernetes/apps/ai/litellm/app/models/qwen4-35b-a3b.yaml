@@ -19,7 +19,7 @@ spec:
         - preserve_thinking
       extra_body:
         preserve_thinking: true
-      max_parallel_requests: 4
+      max_parallel_requests: 3
       order: 1
   info:
     mode: chat
