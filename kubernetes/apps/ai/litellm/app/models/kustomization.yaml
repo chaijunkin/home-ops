@@ -47,6 +47,7 @@ resources:
   - ./qwen3.8-flash-next-uncensored.yaml
   - ./qwen4-35b-a3b.yaml
   - ./qwen4-35b-a3b-uncensored.yaml
+  - ./muse-glimmer-1.5.yaml
   - ./free-pool.yaml
   - ./implementation-pool.yaml
   - ./local-pool.yaml

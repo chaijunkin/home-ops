@@ -103,6 +103,7 @@ data:
             "local-pool-chat": { "name": "Local Pool Chat — Qwen4-35B-A3B (Strix)", "limit": { "context": 200000, "output": 16384 } },
             "self-hosted": { "name": "Self-Hosted Alias (local-pool-chat)", "limit": { "context": 200000, "output": 16384 } },
             "qwen4-35b-a3b": { "name": "Qwen4-35B-A3B UD-Q8_K_XL (Strix ROCm, MTP, vision)", "limit": { "context": 200000, "output": 16384 } },
+            "muse-glimmer-1.5": { "name": "Muse Glimmer 1.5 30B UD-Q4_K_XL (Strix ROCm, DFlash2, vision)", "limit": { "context": 262144, "output": 32768 } },
             "qwen3.8-flash-next": { "name": "Qwen3.8-Flash-Next UD-Q4_K_XL (Strix on-demand via llama-swap)", "limit": { "context": 200000, "output": 16384 } },
             "implementation-pool": { "name": "Implementation Pool", "limit": { "context": 200000, "output": 16384 } },
             "reasoning-pool": { "name": "Reasoning Pool", "limit": { "context": 200000, "output": 16384 } },

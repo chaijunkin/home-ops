@@ -713,6 +713,7 @@
       hf download Qwen/Qwen-Image-2.1 --local-dir Qwen-Image-2.1 || true
       hf download unsloth/Qwen4-35B-A3B-GGUF --include "UD-Q8_K_XL/*" "mmproj-BF16.gguf" --local-dir qwen4-35b-a3b || true
       hf download SC117/Qwen4-35B-A3B-abliterated-UD-GGUF --include "UD-Q8_K_XL/*" "mmproj-BF16.gguf" --local-dir qwen4-35b-a3b-uncensored || true
+      hf download unsloth/Muse-Glimmer-1.5-30B-GGUF --include "Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf" "dflash-Muse-Glimmer-1.5-30B-Q4_K_M.gguf" "mmproj-Muse-Glimmer-1.5-30B-Q8_0.gguf" --local-dir muse-glimmer-1.5 || true
       hf download huihui-ai/Huihui-Qwen3.8-Flash-Next-abliterated-v2-GGUF --include "unsloth-UD-Q4_K_XL-V2/*.gguf" --local-dir qwen38-flash-next-uncensored || true
       hf download unsloth/DeepSeek-V4-Flash-0731-GGUF --include "*UD-Q4_K_XL*" --local-dir . || true
       
@@ -873,6 +874,36 @@
         checkEndpoint: /health
         ttl: 900
 
+      "muse-glimmer-1.5":
+        cmd: >-
+          podman run --rm --name llama-swap-muse-glimmer-1-5
+          -p 127.0.0.1:''${PORT}:8080
+          -v /var/lib/strix-halo-models:/models
+          -e HSA_OVERRIDE_GFX_VERSION=11.5.1
+          --device=/dev/kfd --device=/dev/dri
+          --group-add=keep-groups --ipc=host --ulimit=memlock=-1:-1
+          ghcr.io/ggml-org/llama.cpp:server-rocm@sha256:34c9379f029047be76ce61ec95fc56656b46cf297564587904715d05dc5ad2b0
+          --host 0.0.0.0 --port 8080
+          --model /models/muse-glimmer-1.5/Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf
+          --mmproj /models/muse-glimmer-1.5/mmproj-Muse-Glimmer-1.5-30B-Q8_0.gguf
+          -md /models/muse-glimmer-1.5/dflash-Muse-Glimmer-1.5-30B-Q4_K_M.gguf
+          --spec-type draft-dflash2
+          --spec-draft-n-max 15
+          --alias muse-glimmer-1.5
+          --jinja
+          --flash-attn on
+          --cont-batching
+          --kv-unified
+          --cache-type-k q8_0
+          --cache-type-v q8_0
+          --n-gpu-layers 999
+          --no-mmap
+          -c 262144
+          --parallel 2
+        cmdStop: "podman rm -f -t 15 llama-swap-muse-glimmer-1-5"
+        checkEndpoint: /health
+        ttl: 900
+
       "qwen-image-2.1":
         cmd: >-
           podman run --rm --name llama-swap-qwen-image
@@ -933,6 +964,7 @@
           - qwen3.8-flash-next-uncensored
           - qwen4-35b-a3b
           - qwen4-35b-a3b-uncensored
+          - muse-glimmer-1.5
       image:
         swap: true
         exclusive: false
@@ -954,9 +986,9 @@
     path = [ pkgs.podman pkgs.coreutils ];
     serviceConfig = {
       Type = "simple";
-      ExecStartPre = "-${pkgs.podman}/bin/podman rm -f llama-swap-qwen38-flash-next llama-swap-qwen38-flash-next-uncensored llama-swap-qwen4-35b-a3b llama-swap-qwen4-35b-a3b-uncensored llama-swap-qwen-image llama-swap-qwen3-tts llama-swap-qwen3-asr";
+      ExecStartPre = "-${pkgs.podman}/bin/podman rm -f llama-swap-qwen38-flash-next llama-swap-qwen38-flash-next-uncensored llama-swap-qwen4-35b-a3b llama-swap-qwen4-35b-a3b-uncensored llama-swap-muse-glimmer-1-5 llama-swap-qwen-image llama-swap-qwen3-tts llama-swap-qwen3-asr";
       ExecStart = "${pkgs.llama-swap}/bin/llama-swap --config /etc/llama-swap/config.yaml --listen 0.0.0.0:8732";
-      ExecStopPost = "-${pkgs.podman}/bin/podman rm -f -t 15 llama-swap-qwen38-flash-next llama-swap-qwen38-flash-next-uncensored llama-swap-qwen4-35b-a3b llama-swap-qwen4-35b-a3b-uncensored llama-swap-qwen-image llama-swap-qwen3-tts llama-swap-qwen3-asr";
+      ExecStopPost = "-${pkgs.podman}/bin/podman rm -f -t 15 llama-swap-qwen38-flash-next llama-swap-qwen38-flash-next-uncensored llama-swap-qwen4-35b-a3b llama-swap-qwen4-35b-a3b-uncensored llama-swap-muse-glimmer-1-5 llama-swap-qwen-image llama-swap-qwen3-tts llama-swap-qwen3-asr";
       Restart = "on-failure";
       RestartSec = "5s";
     };

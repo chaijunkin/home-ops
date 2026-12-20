@@ -5,6 +5,7 @@ Supported keywords (case-insensitive, stripped before forwarding):
   /uncensored38 or !uncensored38 -> qwen3.8-flash-next-uncensored
   /qwen4        or !qwen4        -> qwen4-35b-a3b
   /qwen38       or !qwen38       -> qwen3.8-flash-next
+  /glimmer      or !glimmer      -> muse-glimmer-1.5
   /normal       or !normal       -> keeps the originally requested model (resets thread stickiness)
 
 Multi-turn chats scan user messages from newest to oldest so the most recent
@@ -22,6 +23,7 @@ KEYWORD_MODELS: dict[str, Optional[str]] = {
     "uncensored38": "qwen3.8-flash-next-uncensored",
     "qwen4": "qwen4-35b-a3b",
     "qwen38": "qwen3.8-flash-next",
+    "glimmer": "muse-glimmer-1.5",
     "normal": None,
 }
 TRIGGER_RE = re.compile(
