@@ -78,7 +78,7 @@ data:
       require_mention: true
       auto_thread: true
       allowed_users:
-        - "@jkchai:matrix.cloudjur.com"
+        - "@junkin:matrix.cloudjur.com"
   env: |-
     env: |
       LITELLM_API_KEY={{ .LITELLM_VIRTUAL_KEY }}
@@ -92,7 +92,7 @@ data:
       DISCORD_HOME_CHANNEL={{ .DISCORD_HOME_CHANNEL }}
       DISCORD_FREE_RESPONSE_CHANNELS={{ .DISCORD_FREE_RESPONSE_CHANNELS }}
       MEMINI_API_KEY={{ .MEMINI_API_KEY }}
-      MATRIX_HOMESERVER=https://matrix.cloudjur.com
+      MATRIX_HOMESERVER=http://synapse.workadventure.svc.cluster.local:8008
       MATRIX_USER_ID=@apphub:matrix.cloudjur.com
       MATRIX_ACCESS_TOKEN={{ .MATRIX_ACCESS_TOKEN }}
   ssh_config: |
