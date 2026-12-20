@@ -79,8 +79,16 @@ spec:
           gethomepage.dev/icon: https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/png/opencode.png
           gethomepage.dev/description: AI coding agent UI
         hostnames: ["opencode.cloudjur.com"]
+        # Internal only, on purpose. external-dns runs with --provider=cloudflare
+        # --gateway-name=envoy-external --policy=sync, so attaching this route to envoy-external
+        # auto-publishes a proxied public record; the Cloudflare tunnel ingress is a wildcard
+        # (*.cloudjur.com -> envoy-external), so that record is reachable from the internet with no
+        # edge authn. `ai/opencode-oidc` does NOT protect it: it targets HTTPRoute "opencode", which
+        # does not exist (app-template creates opencode-app). Until that policy is retargeted, this
+        # route must stay on envoy-internal -- the harness serves /api/shell and mounts the vault,
+        # the developer tree, and an SSH key. See ai-sandbox/hermes-devbox-2026-12/design.md.
         parentRefs:
-          - name: envoy-external
+          - name: envoy-internal
             namespace: network
         rules:
           - backendRefs:
