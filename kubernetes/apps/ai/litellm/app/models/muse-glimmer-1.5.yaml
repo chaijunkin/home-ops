@@ -14,7 +14,6 @@ spec:
       allowed_openai_params:
         - reasoning_effort
         - stream_options
-      max_parallel_requests: 2
   info:
     mode: chat
     maxInputTokens: 262144
