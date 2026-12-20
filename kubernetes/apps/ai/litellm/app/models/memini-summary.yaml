@@ -7,7 +7,7 @@ spec:
   modelName: memini-summary
   proxyRef: litellm
   params:
-    model: hosted_vllm/qwen3.8-flash-next
+    model: hosted_vllm/qwen4-35b-a3b
     apiBase: http://192.168.1.149:8732/v1
     apiKey: gufo-key
     dropParams: true
@@ -15,10 +15,9 @@ spec:
       temperature: 0.7
       top_p: 0.8
       reasoning_effort: none
-      max_parallel_requests: 2
   info:
     mode: chat
-    maxInputTokens: 245760
+    maxInputTokens: 200000
     maxOutputTokens: 16384
     supportsFunctionCalling: true
     supportsPromptCaching: true

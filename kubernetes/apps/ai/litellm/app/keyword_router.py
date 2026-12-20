@@ -1,9 +1,12 @@
 """LiteLLM custom pre-call hook for keyword-triggered model routing.
 
 Supported keywords (case-insensitive, stripped before forwarding):
-  /uncensored or !uncensored -> qwen3.8-flash-next-uncensored
-  /qwen4      or !qwen4      -> qwen4-35b-a3b
-  /normal     or !normal     -> keeps the originally requested model (resets thread stickiness)
+  /uncensored   or !uncensored   -> qwen4-35b-a3b-uncensored
+  /uncensored38 or !uncensored38 -> qwen3.8-flash-next-uncensored
+  /qwen4        or !qwen4        -> qwen4-35b-a3b
+  /qwen38       or !qwen38       -> qwen3.8-flash-next
+  /glimmer      or !glimmer      -> muse-glimmer-1.5
+  /normal       or !normal       -> keeps the originally requested model (resets thread stickiness)
 
 Multi-turn chats scan user messages from newest to oldest so the most recent
 keyword in a thread stays sticky without swapping models on every turn.
@@ -16,8 +19,11 @@ from litellm.integrations.custom_logger import CustomLogger
 from litellm.proxy.proxy_server import DualCache, UserAPIKeyAuth
 
 KEYWORD_MODELS: dict[str, Optional[str]] = {
-    "uncensored": "qwen3.8-flash-next-uncensored",
+    "uncensored": "qwen4-35b-a3b-uncensored",
+    "uncensored38": "qwen3.8-flash-next-uncensored",
     "qwen4": "qwen4-35b-a3b",
+    "qwen38": "qwen3.8-flash-next",
+    "glimmer": "muse-glimmer-1.5",
     "normal": None,
 }
 TRIGGER_RE = re.compile(

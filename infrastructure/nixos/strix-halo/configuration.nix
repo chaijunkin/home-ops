@@ -118,7 +118,7 @@
   # 9633 (SMART) and 9798 (WAN speedtest) join 9100 here: all three are read-only metrics
   # endpoints on the same trusted LAN the cluster already probes this host's inference ports on,
   # and the cluster's Prometheus is the only thing that needs them.
-  networking.firewall.allowedTCPPorts = [ 9100 8081 8188 8732 8741 8742 8743 8744 8745 8746 9633 9798 ];
+  networking.firewall.allowedTCPPorts = [ 9100 8000 8081 8188 8732 8741 8742 8743 8744 8745 8746 9633 9798 ];
   
   # Ensure your personal SSH key is authorized so you can log in after installation!
   users.users.root.openssh.authorizedKeys.keys = [
@@ -179,7 +179,7 @@
 
   virtualisation.oci-containers = {
     containers."qwen38-flash-next" = {
-      image = "ghcr.io/gufo-org/toolboxes/gufo-runtime:0.40.0@sha256:5879bce86eafb25d8fcd2e60098461487b44084f5d31fd932ebf772038e7afec";
+      image = "ghcr.io/gufo-org/toolboxes/gufo-runtime:0.43.0@sha256:c4595aabf4e4222b0daa2966e851ef05612c3bc3704e12569fb838c4ae34cf6d";
       autoStart = false; # Managed on-demand by llama-swap.service on :8732
       ports = [ "8732:8080" ];
       volumes = [
@@ -214,10 +214,10 @@
       ];
     };
 
-    # Qwen4 35B-A3B (Gufo 0.40.0 built-in MTP head in GGUF).
+    # Qwen4 35B-A3B (Gufo 0.43.0 UD-Q8_K_XL + built-in MTP head in GGUF).
     # Stop podman-qwen38-flash-next before starting this container (combined weights exceed 128GB RAM).
     containers."qwen4-35b-a3b" = {
-      image = "ghcr.io/gufo-org/toolboxes/gufo-runtime:0.40.0@sha256:5879bce86eafb25d8fcd2e60098461487b44084f5d31fd932ebf772038e7afec";
+      image = "ghcr.io/gufo-org/toolboxes/gufo-runtime:0.43.0@sha256:c4595aabf4e4222b0daa2966e851ef05612c3bc3704e12569fb838c4ae34cf6d";
       autoStart = false;
       ports = [ "8741:8080" ];
       volumes = [
@@ -230,15 +230,15 @@
         "gufo" "serve" "llm"
         "--host" "0.0.0.0"
         "--port" "8080"
-        "--model" "/models/qwen4-35b-a3b/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf"
+        "--model" "/models/qwen4-35b-a3b/UD-Q8_K_XL/Qwen4-35B-A3B-UD-Q8_K_XL-00001-of-00002.gguf"
         "--mmproj" "/models/qwen4-35b-a3b/mmproj-BF16.gguf"
         "--served-model-name" "qwen4-35b-a3b"
         "--speculative" "mtp"
-        "--cache-ram-bytes" "4294967296"
+        "--cache-ram-bytes" "17179869184"
         "--cache-disk" "/models/cache-q4"
         "--cache-disk-bytes" "17179869184"
         "--context" "200000"
-        "--sessions" "2"
+        "--sessions" "4"
         "--max-pending" "16"
         "--stall-timeout-ms" "90000"
       ];
@@ -395,33 +395,16 @@
       ];
     };
 
-    containers."lemonade-tts" = {
-      image = "ghcr.io/lemonade-sdk/lemonade-server:latest@sha256:583130946a9f57dada3e42ac047c2b842d56e041bbb5e6d38422e38746ce49eb";
-      ports = [ "13305:13305" ];
-      volumes = [
-        "/var/lib/lemonade-tts-config:/opt/lemonade/.config/lemonade"
-        "/var/lib/lemonade-tts-cache:/opt/lemonade/.cache"
-        "/var/lib/lemonade-tts-models:/opt/lemonade/llama"
-      ];
-      # Combine Jory's init container config writing and the main execution
-      entrypoint = "sh";
-      cmd = [
-        "-c"
-        ''
-          set -eu
-          mkdir -p /opt/lemonade/.config/lemonade
-          cat > /opt/lemonade/.config/lemonade/config.json <<'JSON'
-          {
-            "openmoss": {
-              "backend": "vulkan"
-            }
-          }
-          JSON
-          exec ./lemond --host 0.0.0.0 --port 13305
-        ''
-      ];
+    containers."bluetts" = {
+      image = "ghcr.io/joryirving/bluetts:3.0.1@sha256:4c995bcac5fb292b957a7f98357c9f9ced1ae282736d77d93dd57f2adde736f4";
+      autoStart = true;
+      ports = [ "8000:8000" ];
+      environment = {
+        BLUE_PROVIDERS = "WebGpuExecutionProvider";
+        ORT_INTRA = "8";
+        TZ = "Asia/Kuala_Lumpur";
+      };
       extraOptions = [
-        "--device=/dev/kfd"
         "--device=/dev/dri"
         "--group-add=keep-groups"
       ];
@@ -552,7 +535,7 @@
         HIP_VISIBLE_DEVICES = "0";
         ROCR_VISIBLE_DEVICES = "0";
         PYTORCH_HIP_ALLOC_CONF = "max_split_size_mb:256,garbage_collection_threshold:0.6";
-        CLI_ARGS = "--listen 0.0.0.0 --port 8188 --use-pytorch-cross-attention --disable-mmap --highvram";
+        CLI_ARGS = "--listen 0.0.0.0 --port 8188 --use-pytorch-cross-attention --disable-mmap --normalvram";
       };
       extraOptions = [
         "--device=/dev/kfd"
@@ -711,7 +694,9 @@
       hf download Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice --local-dir Qwen3-TTS-12Hz-1.7B || true
       hf download Qwen/Qwen3-ASR-1.7B --local-dir Qwen3-ASR-1.7B || true
       hf download Qwen/Qwen-Image-2.1 --local-dir Qwen-Image-2.1 || true
-      hf download unsloth/Qwen4-35B-A3B-GGUF --include "UD-Q4_K_XL/*" "mmproj-BF16.gguf" --local-dir qwen4-35b-a3b || true
+      hf download unsloth/Qwen4-35B-A3B-GGUF --include "UD-Q8_K_XL/*" "mmproj-BF16.gguf" --local-dir qwen4-35b-a3b || true
+      hf download SC117/Qwen4-35B-A3B-abliterated-UD-GGUF --include "UD-Q8_K_XL/*" "mmproj-BF16.gguf" --local-dir qwen4-35b-a3b-uncensored || true
+      hf download unsloth/Muse-Glimmer-1.5-30B-GGUF --include "Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf" "dflash-Muse-Glimmer-1.5-30B-Q4_K_M.gguf" "mmproj-Muse-Glimmer-1.5-30B-Q8_0.gguf" --local-dir muse-glimmer-1.5 || true
       hf download huihui-ai/Huihui-Qwen3.8-Flash-Next-abliterated-v2-GGUF --include "unsloth-UD-Q4_K_XL-V2/*.gguf" --local-dir qwen38-flash-next-uncensored || true
       hf download unsloth/DeepSeek-V4-Flash-0731-GGUF --include "*UD-Q4_K_XL*" --local-dir . || true
       
@@ -750,11 +735,9 @@
     "d /var/lib/strix-halo-models 0755 root root -"
     "d /var/lib/strix-halo-models/cache 0777 root root -"
     "d /var/lib/strix-halo-models/cache-q4 0777 root root -"
+    "d /var/lib/strix-halo-models/cache-q4-uncensored 0777 root root -"
     "d /var/lib/strix-halo-models/cache-uncensored 0777 root root -"
     "d /var/lib/whisper-cache 0755 root root -"
-    "d /var/lib/lemonade-tts-config 0777 root root -"
-    "d /var/lib/lemonade-tts-cache 0777 root root -"
-    "d /var/lib/lemonade-tts-models 0777 root root -"
     "d /var/lib/comfyui-data 0755 root root -"
   ];
 
@@ -774,7 +757,7 @@
           -e HSA_OVERRIDE_GFX_VERSION=11.5.1
           --device=/dev/kfd --device=/dev/dri
           --group-add=keep-groups --ipc=host --ulimit=memlock=-1:-1
-          ghcr.io/gufo-org/toolboxes/gufo-runtime:0.40.0@sha256:5879bce86eafb25d8fcd2e60098461487b44084f5d31fd932ebf772038e7afec
+          ghcr.io/gufo-org/toolboxes/gufo-runtime:0.43.0@sha256:c4595aabf4e4222b0daa2966e851ef05612c3bc3704e12569fb838c4ae34cf6d
           gufo serve llm
           --host 0.0.0.0 --port 8080
           --model /models/Qwen3.8-Flash-Next-UD-Q4_K_XL-00001-of-00004.gguf
@@ -791,6 +774,7 @@
           --stall-timeout-ms 90000
         cmdStop: "podman rm -f -t 15 llama-swap-qwen38-flash-next"
         checkEndpoint: /health
+        ttl: 900
 
       "qwen3.8-flash-next-uncensored":
         cmd: >-
@@ -800,7 +784,7 @@
           -e HSA_OVERRIDE_GFX_VERSION=11.5.1
           --device=/dev/kfd --device=/dev/dri
           --group-add=keep-groups --ipc=host --ulimit=memlock=-1:-1
-          ghcr.io/gufo-org/toolboxes/gufo-runtime:0.40.0@sha256:5879bce86eafb25d8fcd2e60098461487b44084f5d31fd932ebf772038e7afec
+          ghcr.io/gufo-org/toolboxes/gufo-runtime:0.43.0@sha256:c4595aabf4e4222b0daa2966e851ef05612c3bc3704e12569fb838c4ae34cf6d
           gufo serve llm
           --host 0.0.0.0 --port 8080
           --model /models/qwen38-flash-next-uncensored/unsloth-UD-Q4_K_XL-V2/Qwen3.8-Flash-Next-UD-Q4_K_XL-00001-of-00004.gguf
@@ -827,23 +811,77 @@
           -e HSA_OVERRIDE_GFX_VERSION=11.5.1
           --device=/dev/kfd --device=/dev/dri
           --group-add=keep-groups --ipc=host --ulimit=memlock=-1:-1
-          ghcr.io/gufo-org/toolboxes/gufo-runtime:0.40.0@sha256:5879bce86eafb25d8fcd2e60098461487b44084f5d31fd932ebf772038e7afec
+          ghcr.io/gufo-org/toolboxes/gufo-runtime:0.43.0@sha256:c4595aabf4e4222b0daa2966e851ef05612c3bc3704e12569fb838c4ae34cf6d
           gufo serve llm
           --host 0.0.0.0 --port 8080
-          --model /models/qwen4-35b-a3b/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf
+          --model /models/qwen4-35b-a3b/UD-Q8_K_XL/Qwen4-35B-A3B-UD-Q8_K_XL-00001-of-00002.gguf
           --mmproj /models/qwen4-35b-a3b/mmproj-BF16.gguf
           --served-model-name qwen4-35b-a3b
           --speculative mtp
-          --cache-ram-bytes 4294967296
+          --cache-ram-bytes 8589934592
           --cache-disk /models/cache-q4
           --cache-disk-bytes 17179869184
           --context 200000
-          --sessions 2
+          --sessions 3
           --max-pending 16
           --stall-timeout-ms 90000
         cmdStop: "podman rm -f -t 15 llama-swap-qwen4-35b-a3b"
         checkEndpoint: /health
+
+      "qwen4-35b-a3b-uncensored":
+        cmd: >-
+          podman run --rm --name llama-swap-qwen4-35b-a3b-uncensored
+          -p 127.0.0.1:''${PORT}:8080
+          -v /var/lib/strix-halo-models:/models
+          -e HSA_OVERRIDE_GFX_VERSION=11.5.1
+          --device=/dev/kfd --device=/dev/dri
+          --group-add=keep-groups --ipc=host --ulimit=memlock=-1:-1
+          ghcr.io/gufo-org/toolboxes/gufo-runtime:0.43.0@sha256:c4595aabf4e4222b0daa2966e851ef05612c3bc3704e12569fb838c4ae34cf6d
+          gufo serve llm
+          --host 0.0.0.0 --port 8080
+          --model /models/qwen4-35b-a3b-uncensored/UD-Q8_K_XL/Qwen4-35B-A3B-abliterated-UD-Q8_K_XL-00001-of-00002.gguf
+          --mmproj /models/qwen4-35b-a3b-uncensored/mmproj-BF16.gguf
+          --served-model-name qwen4-35b-a3b-uncensored
+          --speculative mtp
+          --cache-ram-bytes 8589934592
+          --cache-disk /models/cache-q4-uncensored
+          --cache-disk-bytes 17179869184
+          --context 200000
+          --sessions 3
+          --max-pending 16
+          --stall-timeout-ms 90000
+        cmdStop: "podman rm -f -t 15 llama-swap-qwen4-35b-a3b-uncensored"
+        checkEndpoint: /health
         ttl: 900
+
+      "muse-glimmer-1.5":
+        cmd: >-
+          podman run --rm --name llama-swap-muse-glimmer-1-5
+          -p 127.0.0.1:''${PORT}:8080
+          -v /var/lib/strix-halo-models:/models
+          -e HSA_OVERRIDE_GFX_VERSION=11.5.1
+          --device=/dev/kfd --device=/dev/dri
+          --group-add=keep-groups --ipc=host --ulimit=memlock=-1:-1
+          ghcr.io/ggml-org/llama.cpp:server-rocm@sha256:34c9379f029047be76ce61ec95fc56656b46cf297564587904715d05dc5ad2b0
+          --host 0.0.0.0 --port 8080
+          --model /models/muse-glimmer-1.5/Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf
+          --mmproj /models/muse-glimmer-1.5/mmproj-Muse-Glimmer-1.5-30B-Q8_0.gguf
+          -md /models/muse-glimmer-1.5/dflash-Muse-Glimmer-1.5-30B-Q4_K_M.gguf
+          --spec-type draft-dflash2
+          --spec-draft-n-max 15
+          --alias muse-glimmer-1.5
+          --jinja
+          --flash-attn on
+          --cont-batching
+          --kv-unified
+          --cache-type-k q8_0
+          --cache-type-v q8_0
+          --n-gpu-layers 999
+          --no-mmap
+          -c 262144
+          --parallel 2
+        cmdStop: "podman rm -f -t 15 llama-swap-muse-glimmer-1-5"
+        checkEndpoint: /health
 
       "qwen-image-2.1":
         cmd: >-
@@ -853,7 +891,7 @@
           -e HSA_OVERRIDE_GFX_VERSION=11.5.1
           --device=/dev/kfd --device=/dev/dri
           --group-add=keep-groups --ipc=host --ulimit=memlock=-1:-1
-          ghcr.io/gufo-org/toolboxes/gufo-runtime:0.40.0@sha256:5879bce86eafb25d8fcd2e60098461487b44084f5d31fd932ebf772038e7afec
+          ghcr.io/gufo-org/toolboxes/gufo-runtime:0.43.0@sha256:c4595aabf4e4222b0daa2966e851ef05612c3bc3704e12569fb838c4ae34cf6d
           gufo serve image
           --host 0.0.0.0 --port 8080
           --model /models/Qwen-Image-2.1
@@ -870,7 +908,7 @@
           -e HSA_OVERRIDE_GFX_VERSION=11.5.1
           --device=/dev/kfd --device=/dev/dri
           --group-add=keep-groups --ipc=host --ulimit=memlock=-1:-1
-          ghcr.io/gufo-org/toolboxes/gufo-runtime:0.40.0@sha256:5879bce86eafb25d8fcd2e60098461487b44084f5d31fd932ebf772038e7afec
+          ghcr.io/gufo-org/toolboxes/gufo-runtime:0.43.0@sha256:c4595aabf4e4222b0daa2966e851ef05612c3bc3704e12569fb838c4ae34cf6d
           gufo serve tts
           --host 0.0.0.0 --port 8080
           --model /models/Qwen3-TTS-12Hz-1.7B
@@ -887,7 +925,7 @@
           -e HSA_OVERRIDE_GFX_VERSION=11.5.1
           --device=/dev/kfd --device=/dev/dri
           --group-add=keep-groups --ipc=host --ulimit=memlock=-1:-1
-          ghcr.io/gufo-org/toolboxes/gufo-runtime:0.40.0@sha256:5879bce86eafb25d8fcd2e60098461487b44084f5d31fd932ebf772038e7afec
+          ghcr.io/gufo-org/toolboxes/gufo-runtime:0.43.0@sha256:c4595aabf4e4222b0daa2966e851ef05612c3bc3704e12569fb838c4ae34cf6d
           gufo serve asr
           --host 0.0.0.0 --port 8080
           --model /models/Qwen3-ASR-1.7B
@@ -897,13 +935,27 @@
         ttl: 300
 
     groups:
-      flash-next:
+      qwen4:
         swap: true
         exclusive: false
         members:
+          - qwen4-35b-a3b
+          - qwen4-35b-a3b-uncensored
+      glimmer:
+        swap: true
+        exclusive: false
+        members:
+          - muse-glimmer-1.5
+      flash-next:
+        swap: true
+        exclusive: true
+        members:
           - qwen3.8-flash-next
           - qwen3.8-flash-next-uncensored
-          - qwen4-35b-a3b
+      image:
+        swap: true
+        exclusive: false
+        members:
           - qwen-image-2.1
       audio:
         swap: true
@@ -921,9 +973,9 @@
     path = [ pkgs.podman pkgs.coreutils ];
     serviceConfig = {
       Type = "simple";
-      ExecStartPre = "-${pkgs.podman}/bin/podman rm -f llama-swap-qwen38-flash-next llama-swap-qwen38-flash-next-uncensored llama-swap-qwen4-35b-a3b llama-swap-qwen-image llama-swap-qwen3-tts llama-swap-qwen3-asr";
+      ExecStartPre = "-${pkgs.podman}/bin/podman rm -f llama-swap-qwen38-flash-next llama-swap-qwen38-flash-next-uncensored llama-swap-qwen4-35b-a3b llama-swap-qwen4-35b-a3b-uncensored llama-swap-muse-glimmer-1-5 llama-swap-qwen-image llama-swap-qwen3-tts llama-swap-qwen3-asr";
       ExecStart = "${pkgs.llama-swap}/bin/llama-swap --config /etc/llama-swap/config.yaml --listen 0.0.0.0:8732";
-      ExecStopPost = "-${pkgs.podman}/bin/podman rm -f -t 15 llama-swap-qwen38-flash-next llama-swap-qwen38-flash-next-uncensored llama-swap-qwen4-35b-a3b llama-swap-qwen-image llama-swap-qwen3-tts llama-swap-qwen3-asr";
+      ExecStopPost = "-${pkgs.podman}/bin/podman rm -f -t 15 llama-swap-qwen38-flash-next llama-swap-qwen38-flash-next-uncensored llama-swap-qwen4-35b-a3b llama-swap-qwen4-35b-a3b-uncensored llama-swap-muse-glimmer-1-5 llama-swap-qwen-image llama-swap-qwen3-tts llama-swap-qwen3-asr";
       Restart = "on-failure";
       RestartSec = "5s";
     };

@@ -95,6 +95,7 @@ data:
       MATRIX_HOMESERVER=http://synapse.workadventure.svc.cluster.local:8008
       MATRIX_USER_ID=@apphub:matrix.cloudjur.com
       MATRIX_ACCESS_TOKEN={{ .MATRIX_ACCESS_TOKEN }}
+      MATRIX_HOME_CHANNEL=!VAq7hsFAC1NMyMhEo48wWsDnmZbHjugz0-vWRveLG4c
   ssh_config: |
     Host git.cloudjur.com
       HostName git.cloudjur.com

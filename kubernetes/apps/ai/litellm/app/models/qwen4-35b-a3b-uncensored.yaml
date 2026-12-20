@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=https://crd.cloudjur.com/litellm.home-operations.com/litellmmodel_v1alpha1.json
+apiVersion: litellm.home-operations.com/v1alpha1
+kind: LiteLLMModel
+metadata:
+  name: qwen4-35b-a3b-uncensored
+spec:
+  modelName: qwen4-35b-a3b-uncensored
+  proxyRef: litellm
+  params:
+    model: hosted_vllm/qwen4-35b-a3b-uncensored
+    apiBase: http://192.168.1.149:8732/v1
+    apiKey: gufo-key
+    additional:
+      temperature: 1.0
+      top_p: 0.95
+      allowed_openai_params:
+        - reasoning_effort
+        - stream_options
+        - preserve_thinking
+      extra_body:
+        preserve_thinking: true
+  info:
+    mode: chat
+    maxInputTokens: 200000
+    maxOutputTokens: 16384
+    supportsFunctionCalling: true
+    supportsVision: true

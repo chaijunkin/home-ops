@@ -125,7 +125,10 @@ spec:
     cooldown_time: 30
     enable_pre_call_checks: true
     model_group_alias:
-      self-hosted: local-pool-chat
+      self-hosted: qwen4-35b-a3b
+      local-pool: qwen4-35b-a3b
+      reasoning-pool: muse-glimmer-1.5
+      frontier-pool: muse-glimmer-1.5
   service:
     port: 4000
     type: ClusterIP

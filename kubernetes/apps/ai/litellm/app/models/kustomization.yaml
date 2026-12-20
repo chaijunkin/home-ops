@@ -2,9 +2,7 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - ./auto.yaml
   # - ./cerebras-wildcard.yaml
-  - ./frontier-pool.yaml
   - ./gemini-wildcard.yaml
   # - ./groq-wildcard.yaml
   # - ./hf-wildcard.yaml
@@ -16,7 +14,6 @@ resources:
   # - ./mistral-wildcard.yaml
   # - ./nvidia-wildcard.yaml
   # - ./openrouter-wildcard.yaml
-  - ./reasoning-pool.yaml
   # - ./vercel-wildcard.yaml
   # Inactive OpenCode Go cloud models (unsubscribed)
   # - ./glm-5.3-flash.yaml
@@ -46,6 +43,6 @@ resources:
   - ./qwen3.8-flash-next.yaml
   - ./qwen3.8-flash-next-uncensored.yaml
   - ./qwen4-35b-a3b.yaml
+  - ./qwen4-35b-a3b-uncensored.yaml
+  - ./muse-glimmer-1.5.yaml
   - ./free-pool.yaml
-  - ./implementation-pool.yaml
-  - ./local-pool.yaml
