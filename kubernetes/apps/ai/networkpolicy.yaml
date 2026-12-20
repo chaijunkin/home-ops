@@ -1,0 +1,135 @@
+# yaml-language-server: $schema=https://crd.cloudjur.com/cilium.io/ciliumnetworkpolicy_v2.json
+# Ingress allowlists for the highest-blast-radius workloads in the `ai` namespace:
+#   * opencode     -- serves /api/shell, mounts the vault + developer tree, holds an SSH key
+#   * mcp-gateway  -- the public MCP endpoint (mcp.cloudjur.com, Authentik-gated upstream)
+#   * mcp-gateway-internal -- the LAN twin (mcp-direct.cloudjur.com) used by Hermes/OpenCode
+#
+# This follows the database/security/storage `*-ingress-baseline` pattern (Spec 021 T003,
+# PR #2696) but narrowed to per-workload endpointSelectors: a namespace-wide default-deny in
+# `ai` would require enumerating every app's clients in one change, and without Hubble
+# (not deployed) the true caller set cannot be observed first. Ingress only -- no egress
+# policies here.
+#
+# Allowlist evidence (ai-sandbox/hermes-devbox-2026-12, scripts 024-025, 2026-12-20):
+#   * gateway traffic arrives only from the Envoy proxy pods in `network`
+#     (labels gateway.envoyproxy.io/owning-gateway-name: envoy-internal|envoy-external)
+#   * Prometheus scrapes the vmcp pods directly (PodMonitor kubernetes/apps/ai/toolhive/
+#     config/podmonitor.yaml, port "http") -- omitting it silently kills their metrics
+#   * Hermes and OpenCode call vmcp-mcp-gateway-internal.ai:4483 (their configmaps)
+#   * kubelet probes all three pods (tcpSocket :4096 / httpGet /health /readyz)
+# Verified after merge: routes answer as before, Prometheus targets stay UP, pods stay Ready.
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: opencode-ingress-allowlist
+  namespace: ai
+spec:
+  description: Ingress allowlist for the opencode harness pod (Spec 021 follow-up F5)
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: opencode
+  ingress:
+    # Envoy internal proxy -- every legitimate client (LAN browsers, the TUI, Hermes probes)
+    # arrives through envoy-internal; both opencode routes moved off the public edge in #2801.
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: network
+            gateway.envoyproxy.io/owning-gateway-name: envoy-internal
+    # Hermes: health probes today, the dispatch bridge tomorrow (design.md slot 2).
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: ai
+            app.kubernetes.io/name: hermes
+    # CoreDNS replies -- Cilium BPF rev-NAT hits endpoint ingress policy (same rule and
+    # rationale as database-ingress-baseline; without it DNS from this pod can fail).
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: kube-system
+            app.kubernetes.io/name: coredns
+        - matchLabels:
+            io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+    # kubelet liveness/readiness (tcpSocket :4096).
+    - fromEntities:
+        - host
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: mcp-gateway-ingress-allowlist
+  namespace: ai
+spec:
+  description: Ingress allowlist for the public MCP gateway pod (Spec 021 follow-up F5)
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: virtualmcpserver
+      app.kubernetes.io/instance: mcp-gateway
+  ingress:
+    # Envoy external proxy -- mcp.cloudjur.com is the only ingress path, and the gateway
+    # demands an Authorization header upstream (401 without one; verified 2026-12-20).
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: network
+            gateway.envoyproxy.io/owning-gateway-name: envoy-external
+    # Prometheus PodMonitor scrape (port "http" -> /metrics).
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: observability
+            app.kubernetes.io/name: prometheus
+    # CoreDNS replies -- rev-NAT rationale as above; this pod resolves redis, Authentik and
+    # its upstream MCP servers constantly.
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: kube-system
+            app.kubernetes.io/name: coredns
+        - matchLabels:
+            io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+    # kubelet probes (httpGet /health, /readyz).
+    - fromEntities:
+        - host
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: mcp-gateway-internal-ingress-allowlist
+  namespace: ai
+spec:
+  description: Ingress allowlist for the internal MCP gateway pod (Spec 021 follow-up F5)
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: virtualmcpserver
+      app.kubernetes.io/instance: mcp-gateway-internal
+  ingress:
+    # Envoy internal proxy -- mcp-direct.cloudjur.com.
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: network
+            gateway.envoyproxy.io/owning-gateway-name: envoy-internal
+    # In-cluster MCP clients. Both configure http://vmcp-mcp-gateway-internal.ai:4483/mcp
+    # (hermes/app/configmap.yaml, opencode/app/configmap.yaml). OpenClaw uses the same URL
+    # but its ks.yaml entry is commented out -- add it here if that app is ever re-enabled.
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: ai
+            app.kubernetes.io/name: hermes
+        - matchLabels:
+            io.kubernetes.pod.namespace: ai
+            app.kubernetes.io/name: opencode
+    # Prometheus PodMonitor scrape.
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: observability
+            app.kubernetes.io/name: prometheus
+    # CoreDNS replies -- rev-NAT rationale as above.
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: kube-system
+            app.kubernetes.io/name: coredns
+        - matchLabels:
+            io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+    # kubelet probes.
+    - fromEntities:
+        - host
