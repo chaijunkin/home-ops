@@ -1,23 +1,23 @@
 apiVersion: v1
 kind: Service
 metadata:
-  name: lemonade-tts
+  name: bluetts
   namespace: ai
 spec:
   ports:
     - name: http
-      port: 13305
-      targetPort: 13305
+      port: 8000
+      targetPort: 8000
       protocol: TCP
 ---
 apiVersion: v1
 kind: Endpoints
 metadata:
-  name: lemonade-tts
+  name: bluetts
   namespace: ai
 subsets:
   - addresses:
       - ip: 192.168.1.149
     ports:
       - name: http
-        port: 13305
+        port: 8000

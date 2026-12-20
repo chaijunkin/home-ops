@@ -1,6 +1,6 @@
 # Strix-Halo-Services
 
-**Description:** Headless services for the Strix Halo machine's out-of-cluster voice AI (Whisper STT, Lemonade TTS).
+**Description:** Headless services for the Strix Halo machine's out-of-cluster voice AI (Whisper STT, BlueTTS).
 **Category:** ai
 
 ---

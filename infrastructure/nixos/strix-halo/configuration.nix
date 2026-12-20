@@ -118,7 +118,7 @@
   # 9633 (SMART) and 9798 (WAN speedtest) join 9100 here: all three are read-only metrics
   # endpoints on the same trusted LAN the cluster already probes this host's inference ports on,
   # and the cluster's Prometheus is the only thing that needs them.
-  networking.firewall.allowedTCPPorts = [ 9100 8081 8188 8732 8741 8742 8743 8744 8745 8746 9633 9798 ];
+  networking.firewall.allowedTCPPorts = [ 9100 8000 8081 8188 8732 8741 8742 8743 8744 8745 8746 9633 9798 ];
   
   # Ensure your personal SSH key is authorized so you can log in after installation!
   users.users.root.openssh.authorizedKeys.keys = [
@@ -395,33 +395,16 @@
       ];
     };
 
-    containers."lemonade-tts" = {
-      image = "ghcr.io/lemonade-sdk/lemonade-server:latest@sha256:583130946a9f57dada3e42ac047c2b842d56e041bbb5e6d38422e38746ce49eb";
-      ports = [ "13305:13305" ];
-      volumes = [
-        "/var/lib/lemonade-tts-config:/opt/lemonade/.config/lemonade"
-        "/var/lib/lemonade-tts-cache:/opt/lemonade/.cache"
-        "/var/lib/lemonade-tts-models:/opt/lemonade/llama"
-      ];
-      # Combine Jory's init container config writing and the main execution
-      entrypoint = "sh";
-      cmd = [
-        "-c"
-        ''
-          set -eu
-          mkdir -p /opt/lemonade/.config/lemonade
-          cat > /opt/lemonade/.config/lemonade/config.json <<'JSON'
-          {
-            "openmoss": {
-              "backend": "vulkan"
-            }
-          }
-          JSON
-          exec ./lemond --host 0.0.0.0 --port 13305
-        ''
-      ];
+    containers."bluetts" = {
+      image = "ghcr.io/joryirving/bluetts:3.0.1@sha256:4c995bcac5fb292b957a7f98357c9f9ced1ae282736d77d93dd57f2adde736f4";
+      autoStart = true;
+      ports = [ "8000:8000" ];
+      environment = {
+        BLUE_PROVIDERS = "WebGpuExecutionProvider";
+        ORT_INTRA = "8";
+        TZ = "Asia/Kuala_Lumpur";
+      };
       extraOptions = [
-        "--device=/dev/kfd"
         "--device=/dev/dri"
         "--group-add=keep-groups"
       ];
@@ -755,9 +738,6 @@
     "d /var/lib/strix-halo-models/cache-q4-uncensored 0777 root root -"
     "d /var/lib/strix-halo-models/cache-uncensored 0777 root root -"
     "d /var/lib/whisper-cache 0755 root root -"
-    "d /var/lib/lemonade-tts-config 0777 root root -"
-    "d /var/lib/lemonade-tts-cache 0777 root root -"
-    "d /var/lib/lemonade-tts-models 0777 root root -"
     "d /var/lib/comfyui-data 0755 root root -"
   ];
 
