@@ -83,10 +83,11 @@ spec:
         # --gateway-name=envoy-external --policy=sync, so attaching this route to envoy-external
         # auto-publishes a proxied public record; the Cloudflare tunnel ingress is a wildcard
         # (*.cloudjur.com -> envoy-external), so that record is reachable from the internet with no
-        # edge authn. `ai/opencode-oidc` does NOT protect it: it targets HTTPRoute "opencode", which
-        # does not exist (app-template creates opencode-app). Until that policy is retargeted, this
-        # route must stay on envoy-internal -- the harness serves /api/shell and mounts the vault,
-        # the developer tree, and an SSH key. See ai-sandbox/hermes-devbox-2026-12/design.md.
+        # edge authn. This route must stay on envoy-internal -- the harness serves /api/shell and
+        # mounts the vault, the developer tree, and an SSH key. An earlier `ai/opencode-oidc`
+        # policy targeting the nonexistent route "opencode" was inert for 59 days; it has been
+        # deleted, and scripts/verify_securitypolicy_targets.py now fails such refs in CI.
+        # See ai-sandbox/hermes-devbox-2026-12/design.md.
         parentRefs:
           - name: envoy-internal
             namespace: network
