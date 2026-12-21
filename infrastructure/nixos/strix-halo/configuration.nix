@@ -400,7 +400,7 @@
       autoStart = true;
       ports = [ "8000:8000" ];
       environment = {
-        BLUE_PROVIDERS = "WebGpuExecutionProvider";
+        BLUE_PROVIDERS = "CPUExecutionProvider";
         ORT_INTRA = "8";
         TZ = "Asia/Kuala_Lumpur";
       };
@@ -535,7 +535,7 @@
         HIP_VISIBLE_DEVICES = "0";
         ROCR_VISIBLE_DEVICES = "0";
         PYTORCH_HIP_ALLOC_CONF = "max_split_size_mb:256,garbage_collection_threshold:0.6";
-        CLI_ARGS = "--listen 0.0.0.0 --port 8188 --use-pytorch-cross-attention --disable-mmap --normalvram";
+        CLI_ARGS = "--listen 0.0.0.0 --port 8188 --use-pytorch-cross-attention --disable-mmap";
       };
       extraOptions = [
         "--device=/dev/kfd"
@@ -694,9 +694,9 @@
       hf download Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice --local-dir Qwen3-TTS-12Hz-1.7B || true
       hf download Qwen/Qwen3-ASR-1.7B --local-dir Qwen3-ASR-1.7B || true
       hf download Qwen/Qwen-Image-2.1 --local-dir Qwen-Image-2.1 || true
-      hf download unsloth/Qwen4-35B-A3B-GGUF --include "UD-Q8_K_XL/*" "mmproj-BF16.gguf" --local-dir qwen4-35b-a3b || true
-      hf download SC117/Qwen4-35B-A3B-abliterated-UD-GGUF --include "UD-Q8_K_XL/*" "mmproj-BF16.gguf" --local-dir qwen4-35b-a3b-uncensored || true
-      hf download unsloth/Muse-Glimmer-1.5-30B-GGUF --include "Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf" "dflash-Muse-Glimmer-1.5-30B-Q4_K_M.gguf" "mmproj-Muse-Glimmer-1.5-30B-Q8_0.gguf" --local-dir muse-glimmer-1.5 || true
+      hf download unsloth/Qwen4-35B-A3B-GGUF --include "UD-Q8_K_XL/*" --include "mmproj-BF16.gguf" --local-dir qwen4-35b-a3b || true
+      hf download SC117/Qwen4-35B-A3B-abliterated-UD-GGUF --include "UD-Q8_K_XL/*" --include "mmproj-BF16.gguf" --local-dir qwen4-35b-a3b-uncensored || true
+      hf download unsloth/Muse-Glimmer-1.5-30B-GGUF --include "Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf" --include "dflash-Muse-Glimmer-1.5-30B-Q4_K_M.gguf" --include "mmproj-Muse-Glimmer-1.5-30B-Q8_0.gguf" --local-dir muse-glimmer-1.5 || true
       hf download huihui-ai/Huihui-Qwen3.8-Flash-Next-abliterated-v2-GGUF --include "unsloth-UD-Q4_K_XL-V2/*.gguf" --local-dir qwen38-flash-next-uncensored || true
       hf download unsloth/DeepSeek-V4-Flash-0731-GGUF --include "*UD-Q4_K_XL*" --local-dir . || true
       
@@ -970,6 +970,7 @@
     after = [ "network-online.target" "podman.service" ];
     wants = [ "network-online.target" ];
     wantedBy = [ "multi-user.target" ];
+    restartTriggers = [ config.environment.etc."llama-swap/config.yaml".source ];
     path = [ pkgs.podman pkgs.coreutils ];
     serviceConfig = {
       Type = "simple";
