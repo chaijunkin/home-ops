@@ -1,0 +1,61 @@
+---
+name: SecurityPolicy Targets
+
+# A SecurityPolicy whose targetRefs name a route that does not exist is silently inert: Envoy
+# Gateway applies nothing, writes no status condition, and the hostname is served unprotected.
+# That is how ai/opencode-oidc stayed dangling for 59 days while its route was actually named
+# opencode-app (app-template names routes <release>-<routeKey>). This fails such refs pre-merge
+# against the offline render (flate) -- the only place chart-generated route names exist.
+
+on:
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "kubernetes/apps/**"
+      - "kubernetes/components/**"
+      - "scripts/verify_securitypolicy_targets.py"
+      - ".github/workflows/securitypolicy-targets.yaml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # renovate: datasource=github-releases depName=home-operations/flate
+  FLATE_VERSION: "0.8.2"
+
+jobs:
+  verify:
+    name: Verify SecurityPolicy targetRefs resolve
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Mise
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          cache: false
+          install: false
+
+      # flate build exits 1 on main today: network/cloudflare-tunnel references
+      # network/cloudflare-tunnel-id-secret, which bootstrap/kustomize/apps/network supplies
+      # (outside the rendered tree). The emitted JSON is still complete and contains every
+      # SecurityPolicy and HTTPRoute; the checker exits 2 rather than pass on unreadable or
+      # kind-less input, so the gate stays honest about the part it covers.
+      - name: Render Flux manifests offline
+        env:
+          MISE_GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          mise exec "github:home-operations/flate@${FLATE_VERSION}" -- \
+            flate build -p ./kubernetes/apps -o json > /tmp/rendered.json 2>/tmp/flate.log \
+            || echo "::warning::flate build exited non-zero (known: bootstrap-supplied Secret reference); the checker validates the emitted render"
+          tail -n 5 /tmp/flate.log || true
+
+      - name: Verify SecurityPolicy targetRefs
+        run: python3 scripts/verify_securitypolicy_targets.py /tmp/rendered.json
