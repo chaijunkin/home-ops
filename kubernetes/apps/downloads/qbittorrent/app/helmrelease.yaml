@@ -147,61 +147,26 @@ spec:
               tag: v3.41.3
             env:
               - name: VPN_SERVICE_PROVIDER
-                value: custom
+                value: protonvpn
               - name: VPN_TYPE
                 value: wireguard
               - name: VPN_INTERFACE
                 value: wg0
-              - name: VPN_ENDPOINT_PORT
-                value: 51820
-              # Proton's port forwarding is NAT-PMP to the tunnel gateway, not an OpenVPN credential
-              # exchange, so selecting the protonvpn forwarder is exactly how forwarding is enabled
-              # while VPN_SERVICE_PROVIDER stays `custom` (see the Provider comment in
-              # internal/configuration/settings/portforward.go). It fails loudly while the tunnel
-              # carries nothing, which is the current outage - not a reason to switch it off: qbop's
-              # history holds 137 successful transitions on this same custom config up to
-              # 2026-12-11 19:05:57.
+              - name: PORT_FORWARD_ONLY
+                value: "on"
               - name: VPN_PORT_FORWARDING
-                value: on
-              - name: VPN_PORT_FORWARDING_PROVIDER
-                value: protonvpn
-              # 9090 is deliberately NOT opened: gluetun's Prometheus exporter exists only on
-              # upstream master, and this image (v3.41.3, commit 3d1e20c) has no metrics package, so
-              # METRICS_TYPE is ignored and nothing listens there. Revisit on an image bump.
-              #
-              # 4567 is qbop. Its HTTPRoute has existed for 183 days while gluetun's INPUT chain
-              # dropped the port, so qbop.cloudjur.com returns 503 upstream-connect-timeout and the
-              # Settings UI was never reachable - which is how qbop ended up running three months on
-              # defaults with no credentials. Measured in-cluster: :8080 answers in 3 ms, :4567
-              # times out. The torrent port is NOT listed here on purpose; gluetun opens the port it
-              # is granted on wg0 by itself.
+                value: "on"
+              - name: SERVER_COUNTRIES
+                value: Singapore,Japan,Netherlands
               - name: FIREWALL_INPUT_PORTS
                 value: 8080,4567
               - name: FIREWALL_OUTBOUND_SUBNETS
                 value: 10.69.0.0/16,10.96.0.0/16 # Allow access to k8s subnets
-              - name: VPN_ENDPOINT_IP
-                valueFrom:
-                  secretKeyRef:
-                    name: qbittorrent-secret
-                    key: VPN_ENDPOINT_IP
-              - name: WIREGUARD_PUBLIC_KEY
-                valueFrom:
-                  secretKeyRef:
-                    name: qbittorrent-secret
-                    key: WIREGUARD_PUBLIC_KEY
               - name: WIREGUARD_PRIVATE_KEY
                 valueFrom:
                   secretKeyRef:
                     name: qbittorrent-secret
                     key: WIREGUARD_PRIVATE_KEY
-              - name: WIREGUARD_ADDRESSES
-                valueFrom:
-                  secretKeyRef:
-                    name: qbittorrent-secret
-                    key: WIREGUARD_ADDRESSES
-            envFrom:
-              - secretRef:
-                  name: qbittorrent-secret
             # Tunnel health, not process health. gluetun's own healthcheck server answers 200 only
             # after a VPN healthcheck has passed, and 500 before the first run and while the tunnel
             # is down (gluetun internal/healthcheck/handler.go). It binds 127.0.0.1:9999 only, so
