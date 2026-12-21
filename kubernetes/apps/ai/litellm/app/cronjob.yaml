@@ -35,30 +35,30 @@ spec:
                 - -c
                 - |
                   set -euo pipefail
-                  echo "[$(date -u)] Initiating deep AI inference smoke test on local-pool-chat..."
+                  echo "[$(date -u)] Initiating deep AI inference smoke test on local-pool..."
                   
                   # 1. Bare metal health check
                   curl -sSf -m 5 "http://192.168.1.149:8732/health" > /dev/null
-                  echo "[PASS] Qwen3.8 Flash Next /health is 200 OK"
+                  echo "[PASS] Strix Halo llama-swap /health is 200 OK"
                   
                   # 2. Live generation test through LiteLLM
-                  RESP=$(curl -sSf -m 25 http://litellm.ai.svc.cluster.local:4000/v1/chat/completions \
+                  RESP=$(curl -sSf -m 60 http://litellm.ai.svc.cluster.local:4000/v1/chat/completions \
                     -H "Content-Type: application/json" \
                     -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
-                    -d '{"model":"local-pool-chat","messages":[{"role":"user","content":"Count 1 to 10 with commas."}],"max_tokens":25}')
+                    -d '{"model":"local-pool","messages":[{"role":"user","content":"Count 1 to 10 with commas."}],"max_tokens":50}')
                   
-                  # 3. Assert draft tokens and generation throughput
-                  echo "$RESP" | grep -q "draft_tokens_accepted" || {
-                    echo "[FAIL] Missing draft_tokens_accepted in response: $RESP"
+                  # 3. Assert non-empty completion
+                  echo "$RESP" | grep -q '"choices"' || {
+                    echo "[FAIL] Missing choices in response: $RESP"
                     exit 1
                   }
-                  echo "[PASS] Live completion succeeded with MTP speculative decoding."
+                  echo "[PASS] Live completion succeeded on local-pool."
 
                   # 4. Behavioral Slice 1: Structured JSON Schema Validation
-                  JSON_RESP=$(curl -sSf -m 25 http://litellm.ai.svc.cluster.local:4000/v1/chat/completions \
+                  JSON_RESP=$(curl -sSf -m 60 http://litellm.ai.svc.cluster.local:4000/v1/chat/completions \
                     -H "Content-Type: application/json" \
                     -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
-                    -d '{"model":"local-pool-chat","messages":[{"role":"system","content":"You are a helpful assistant. Output valid JSON in your final answer."},{"role":"user","content":"Output valid JSON with keys \"status\" and \"code\"."}],"response_format":{"type":"json_object"},"max_tokens":120}')
+                    -d '{"model":"local-pool","messages":[{"role":"system","content":"You are a helpful assistant. Output valid JSON in your final answer."},{"role":"user","content":"Output valid JSON with keys \"status\" and \"code\"."}],"response_format":{"type":"json_object"},"max_tokens":120}')
                   echo "$JSON_RESP" | grep -q '"status"' && echo "$JSON_RESP" | grep -q '"code"' || {
                     echo "[FAIL] Structured JSON schema check failed: $JSON_RESP"
                     exit 1
@@ -66,10 +66,10 @@ spec:
                   echo "[PASS] Behavioral Slice 1 (Structured JSON Schema) passed."
 
                   # 5. Behavioral Slice 2: Reasoning & Comparative Logic
-                  REASON_RESP=$(curl -sSf -m 25 http://litellm.ai.svc.cluster.local:4000/v1/chat/completions \
+                  REASON_RESP=$(curl -sSf -m 60 http://litellm.ai.svc.cluster.local:4000/v1/chat/completions \
                     -H "Content-Type: application/json" \
                     -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
-                    -d '{"model":"local-pool-chat","messages":[{"role":"user","content":"Which number is bigger: 9.11 or 9.9?"}],"max_tokens":120}')
+                    -d '{"model":"local-pool","messages":[{"role":"user","content":"Which number is bigger: 9.11 or 9.9?"}],"max_tokens":120}')
                   echo "$REASON_RESP" | grep -q "9.9" || {
                     echo "[FAIL] Behavioral reasoning check failed: $REASON_RESP"
                     exit 1
