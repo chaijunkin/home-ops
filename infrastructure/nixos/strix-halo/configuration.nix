@@ -609,18 +609,6 @@
       mkdir -p /var/lib/strix-halo-models
       cd /var/lib/strix-halo-models
 
-      # Download Gemma 4
-      if [ ! -s "gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf" ]; then
-        ${pkgs.curl}/bin/curl --retry 5 -C - -L -o "gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf.tmp" "https://huggingface.co/unsloth/gemma-4-E4B-it-qat-GGUF/resolve/main/gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf"
-        mv "gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf.tmp" "gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf"
-      fi
-
-      # Download Nemotron 3.5 Lightning
-      if [ ! -s "NVIDIA-Nemotron-3.5-Lightning-30B-A3B-UD-Q4_K_XL.gguf" ]; then
-        ${pkgs.curl}/bin/curl --retry 5 -C - -L -o "NVIDIA-Nemotron-3.5-Lightning-30B-A3B-UD-Q4_K_XL.gguf.tmp" "https://huggingface.co/unsloth/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-GGUF/resolve/main/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-UD-Q4_K_XL.gguf"
-        mv "NVIDIA-Nemotron-3.5-Lightning-30B-A3B-UD-Q4_K_XL.gguf.tmp" "NVIDIA-Nemotron-3.5-Lightning-30B-A3B-UD-Q4_K_XL.gguf"
-      fi
-
       # Download Gufo-supported Qwen3.8 Flash Next UD-Q4_K_XL
       if [ ! -s "Qwen3.8-Flash-Next-UD-Q4_K_XL-00001-of-00004.gguf" ]; then
         ${pkgs.curl}/bin/curl --retry 5 -C - -L -o "Qwen3.8-Flash-Next-UD-Q4_K_XL-00001-of-00004.gguf.tmp" "https://huggingface.co/unsloth/Qwen3.8-Flash-Next-GGUF/resolve/38bb39ee97821de2c9009abb7e93950eec396e66/UD-Q4_K_XL/Qwen3.8-Flash-Next-UD-Q4_K_XL-00001-of-00004.gguf"
@@ -649,12 +637,6 @@
         mv "Qwen3.8-Flash-Next-DFlash2-Q4_K_M.gguf.tmp" "Qwen3.8-Flash-Next-DFlash2-Q4_K_M.gguf"
       fi
 
-      # Download Qwen3.8 Flash Next MTP draft model for speculative decoding
-      if [ ! -s "mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf" ]; then
-        ${pkgs.curl}/bin/curl --retry 5 -C - -L -o "mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf.tmp" "https://huggingface.co/unsloth/Qwen3.8-Flash-Next-GGUF/resolve/main/MTP/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf"
-        mv "mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf.tmp" "mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf"
-      fi
-
       # Download Memini Embed
       if [ ! -s "Qwen3-Embedding-0.6B-Q8_0.gguf" ]; then
         ${pkgs.curl}/bin/curl --retry 5 -C - -L -o "Qwen3-Embedding-0.6B-Q8_0.gguf.tmp" "https://huggingface.co/Qwen/Qwen3-Embedding-0.6B-GGUF/resolve/main/Qwen3-Embedding-0.6B-Q8_0.gguf"
@@ -665,21 +647,6 @@
       if [ ! -s "bge-reranker-v2-m3-Q8_0.gguf" ]; then
         ${pkgs.curl}/bin/curl -L -o "bge-reranker-v2-m3-Q8_0.gguf.tmp" "https://huggingface.co/gpustack/bge-reranker-v2-m3-GGUF/resolve/main/bge-reranker-v2-m3-Q8_0.gguf"
         mv "bge-reranker-v2-m3-Q8_0.gguf.tmp" "bge-reranker-v2-m3-Q8_0.gguf"
-      fi
-
-      # Download Qwen3.8-27B (Unsloth + DFlash2)
-      mkdir -p qwen3.8-27b
-      if [ ! -s "qwen3.8-27b/Qwen3.8-27B-UD-Q4_K_XL.gguf" ]; then
-        ${pkgs.curl}/bin/curl --retry 5 -C - -L -o "qwen3.8-27b/Qwen3.8-27B-UD-Q4_K_XL.gguf.tmp" "https://huggingface.co/unsloth/Qwen3.8-27B-GGUF/resolve/main/Qwen3.8-27B-UD-Q4_K_XL.gguf"
-        mv "qwen3.8-27b/Qwen3.8-27B-UD-Q4_K_XL.gguf.tmp" "qwen3.8-27b/Qwen3.8-27B-UD-Q4_K_XL.gguf"
-      fi
-      if [ ! -s "qwen3.8-27b/mmproj-BF16.gguf" ]; then
-        ${pkgs.curl}/bin/curl --retry 5 -C - -L -o "qwen3.8-27b/mmproj-BF16.gguf.tmp" "https://huggingface.co/unsloth/Qwen3.8-27B-GGUF/resolve/main/mmproj-BF16.gguf"
-        mv "qwen3.8-27b/mmproj-BF16.gguf.tmp" "qwen3.8-27b/mmproj-BF16.gguf"
-      fi
-      if [ ! -s "qwen3.8-27b/Qwen3.8-27B-DFlash2-Q4_K_M.gguf" ]; then
-        ${pkgs.curl}/bin/curl --retry 5 -C - -L -o "qwen3.8-27b/Qwen3.8-27B-DFlash2-Q4_K_M.gguf.tmp" "https://huggingface.co/z-lab/Qwen3.8-27B-DFlash2-GGUF/resolve/main/Qwen3.8-27B-DFlash2-Q4_K_M.gguf"
-        mv "qwen3.8-27b/Qwen3.8-27B-DFlash2-Q4_K_M.gguf.tmp" "qwen3.8-27b/Qwen3.8-27B-DFlash2-Q4_K_M.gguf"
       fi
 
       # Multiverse Models via huggingface-cli
@@ -698,10 +665,6 @@
       hf download SC117/Qwen4-35B-A3B-abliterated-UD-GGUF --include "UD-Q8_K_XL/*" --include "mmproj-BF16.gguf" --local-dir qwen4-35b-a3b-uncensored || true
       hf download unsloth/Muse-Glimmer-1.5-30B-GGUF --include "Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf" --include "dflash-Muse-Glimmer-1.5-30B-Q4_K_M.gguf" --include "mmproj-Muse-Glimmer-1.5-30B-Q8_0.gguf" --local-dir muse-glimmer-1.5 || true
       hf download huihui-ai/Huihui-Qwen3.8-Flash-Next-abliterated-v2-GGUF --include "unsloth-UD-Q4_K_XL-V2/*.gguf" --local-dir qwen38-flash-next-uncensored || true
-      hf download unsloth/DeepSeek-V4-Flash-0731-GGUF --include "*UD-Q4_K_XL*" --local-dir . || true
-      
-      # Will silently fail and continue if a gated model requires authentication
-      hf download MiniMaxAI/MiniMax-H3 --local-dir MiniMax-H3-FL2VA || true
     '';
   };
 
