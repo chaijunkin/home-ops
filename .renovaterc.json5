@@ -18,8 +18,19 @@
   // a packageRule that carries no match*/exclude* selector.
   prConcurrentLimit: 10,
   prHourlyLimit: 2,
-  automergeSchedule: ["after 10pm and before 6am every day"],
+  // Cron syntax (5-field with '*' minutes) avoids Later.js parse failures on "after X and before Y every day".
+  // Window: 22:00–05:59 daily in Asia/Kuala_Lumpur.
+  automergeSchedule: ["* 22-23,0-5 * * *"],
+  // Match onedr0p/home-ops default: main does not require up-to-date branches, and `auto`
+  // rebases every open automerge PR each time main moves (re-triggering home-ops-runner).
+  rebaseWhen: "conflicted",
   packageRules: [
+    // Priority rules
+    {
+      description: "Prioritize Vaultwarden updates ahead of routine chart bumps",
+      matchPackageNames: ["vaultwarden/server"],
+      prPriority: 10,
+    },
     // Auto-merge rules
     {
       description: "Auto-merge trusted OCI digests",
