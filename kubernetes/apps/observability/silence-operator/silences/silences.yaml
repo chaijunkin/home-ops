@@ -133,4 +133,20 @@ spec:
       value: 10.10.30.10:9633
     - name: device
       value: nvme0
+---
+# yaml-language-server: $schema=https://crd.cloudjur.com/observability.giantswarm.io/silence_v1alpha2.json
+# Time-boxed through end of 2026 (2027-01-01T00:00 MYT). The qbittorrent ProtonVPN tunnel
+# is up and serving traffic, but periodic Proton server rotations / transient NAT-PMP blips
+# still trigger MediaTunnelRestartLooping and MediaPortForwardUnavailable. Self-expiring so
+# the alerts resurface automatically in the new year.
+apiVersion: observability.giantswarm.io/v1alpha2
+kind: Silence
+metadata:
+  name: media-qbittorrent-vpn-eoy-2026
+spec:
+  matchers:
+    - name: alertname
+      value: MediaTunnelRestartLooping|MediaPortForwardUnavailable
+      matchType: =~
+  endsAt: "2026-12-31T16:00:00Z"
 
