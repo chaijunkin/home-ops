@@ -127,6 +127,7 @@ spec:
     model_group_alias:
       self-hosted: qwen4-35b-a3b
       local-pool: qwen4-35b-a3b
+      local-pool-chat: qwen4-35b-a3b
       reasoning-pool: muse-glimmer-1.5
       frontier-pool: muse-glimmer-1.5
   service:
