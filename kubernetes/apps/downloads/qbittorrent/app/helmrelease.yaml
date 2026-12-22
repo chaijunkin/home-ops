@@ -158,6 +158,15 @@ spec:
                 value: "on"
               - name: SERVER_COUNTRIES
                 value: Singapore,Japan,Netherlands
+              # Stabilize ProtonVPN WireGuard sessions: keep NAT state warm, avoid false teardowns
+              # when Proton P2P nodes drop/rate-limit ICMP echo replies, and give startup checks
+              # 15s (up from 6s) before rotating servers.
+              - name: WIREGUARD_PERSISTENT_KEEPALIVE_INTERVAL
+                value: 25s
+              - name: HEALTH_SMALL_CHECK_TYPE
+                value: dns
+              - name: HEALTH_VPN_DURATION_INITIAL
+                value: 15s
               - name: FIREWALL_INPUT_PORTS
                 value: 8080,4567
               - name: FIREWALL_OUTBOUND_SUBNETS
