@@ -7,30 +7,13 @@
     "github>chaijunkin/home-ops//.renovate/minecraft.json5",
     ":timezone(Asia/Kuala_Lumpur)",
   ],
-  // Single-node cluster: the batch is what hurts, not the individual update. On 2026-12-16 a
-  // backlog of already-open automerge-eligible PRs (#2465..#2653) merged inside ~3 minutes,
-  // which put 24 HelmReleases into ProgressDeadlineExceeded for ~3h and took `mealie-0` down
-  // for 1h40m. Creation limits do not bound merges, so the merge side is bounded here instead.
-  // prConcurrentLimit pins Renovate's own default explicitly rather than changing it.
-  // prHourlyLimit must be re-asserted rather than assumed: the estate preset extends
-  // :disableRateLimiting, which sets it to 0 (no limit), so Renovate would otherwise open branches
-  // as fast as it resolves them. It belongs here and not in a packageRule because Renovate rejects
-  // a packageRule that carries no match*/exclude* selector.
-  prConcurrentLimit: 10,
-  prHourlyLimit: 2,
-  // Cron syntax (5-field with '*' minutes) avoids Later.js parse failures on "after X and before Y every day".
-  // Window: 22:00–05:59 daily in Asia/Kuala_Lumpur.
-  automergeSchedule: ["* 22-23,0-5 * * *"],
-  // Match onedr0p/home-ops default: main does not require up-to-date branches, and `auto`
-  // rebases every open automerge PR each time main moves (re-triggering home-ops-runner).
+  // Match onedr0p/home-ops default: inherit unlimited PR creation from
+  // home-operations/renovate-presets (:disableRateLimiting) and keep automerge scoped
+  // narrowly to trusted digests/actions/dashboards so single-node bursts cannot happen.
+  // Main does not require up-to-date branches; `conflicted` avoids rebasing every open PR
+  // (and re-triggering home-ops-runner) whenever main moves.
   rebaseWhen: "conflicted",
   packageRules: [
-    // Priority rules
-    {
-      description: "Prioritize Vaultwarden updates ahead of routine chart bumps",
-      matchPackageNames: ["vaultwarden/server"],
-      prPriority: 10,
-    },
     // Auto-merge rules
     {
       description: "Auto-merge trusted OCI digests",
@@ -89,37 +72,6 @@
       automerge: true,
       automergeType: "pr",
       ignoreTests: false,
-    },
-    {
-      description: "Auto-merge safe app patch, minor, and digest updates",
-      matchFileNames: ["kubernetes/apps/**", "kubernetes/components/**"],
-      matchUpdateTypes: ["minor", "patch", "digest"],
-      automerge: true,
-      automergeType: "pr",
-      minimumReleaseAge: "3 days",
-      ignoreTests: false,
-    },
-    {
-      description: "Require manual review for core cluster namespaces",
-      matchFileNames: [
-        "kubernetes/apps/cert-manager/**",
-        "kubernetes/apps/database/**",
-        "kubernetes/apps/external-secrets/**",
-        "kubernetes/apps/flux-system/**",
-        "kubernetes/apps/kube-system/**",
-        "kubernetes/apps/network/**",
-        "kubernetes/apps/renovate/**",
-        "kubernetes/apps/rook-ceph/**",
-        "kubernetes/apps/security/**",
-        "kubernetes/apps/storage/**",
-        "kubernetes/apps/system-upgrade/**",
-      ],
-      automerge: false,
-    },
-    {
-      description: "Require manual review for shared base charts and core components",
-      matchPackageNames: ["/app-template/", "/talos/", "/authentik/"],
-      automerge: false,
     },
     // Grouping rules
     {
