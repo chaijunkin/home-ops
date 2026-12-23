@@ -840,7 +840,6 @@
           --cache-type-k q8_0
           --cache-type-v q8_0
           --n-gpu-layers 999
-          --no-mmap
           -c 262144
           --parallel 2
         cmdStop: "podman rm -f -t 15 llama-swap-muse-glimmer-1-5"
