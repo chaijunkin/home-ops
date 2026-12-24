@@ -11,7 +11,7 @@ concurrency:
 
 env:
   # renovate: datasource=github-releases depName=home-operations/flate
-  FLATE_VERSION: "0.8.2"
+  FLATE_VERSION: "0.8.3"
 
 jobs:
   extract:
