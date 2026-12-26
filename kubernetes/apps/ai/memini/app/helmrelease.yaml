@@ -49,6 +49,8 @@ spec:
               MEMINI_RECALL_MIN_SEMANTIC_SCORE: "0.46"
               MEMINI_RERANK: https://litellm.cloudjur.com/v1
               MEMINI_RERANK_MODEL: memini-rerank
+              # derive the per-doc cap so query+doc pairs fit the reranker's 512-token physical batch
+              MEMINI_RERANK_CONTEXT_TOKENS: "512"
               MEMINI_RERANK_POOL: "50"
               MEMINI_RERANK_MAX_BATCH_CHARS: "24000"
               MEMINI_RERANK_TIMEOUT: 45s
