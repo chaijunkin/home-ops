@@ -59,7 +59,10 @@ spec:
                     -H "Content-Type: application/json" \
                     -H "Authorization: Bearer $LITELLM_MASTER_KEY" \
                     -d '{"model":"local-pool","messages":[{"role":"system","content":"You are a helpful assistant. Output valid JSON in your final answer."},{"role":"user","content":"Output valid JSON with keys \"status\" and \"code\"."}],"response_format":{"type":"json_object"},"max_tokens":120}')
-                  echo "$JSON_RESP" | grep -q '"status"' && echo "$JSON_RESP" | grep -q '"code"' || {
+                  # The model's JSON lands inside the response "content" field, so its
+                  # quotes arrive escaped (\"status\"); strip backslashes before grepping.
+                  NORM_JSON=$(printf '%s' "$JSON_RESP" | tr -d '\\')
+                  echo "$NORM_JSON" | grep -q '"status"' && echo "$NORM_JSON" | grep -q '"code"' || {
                     echo "[FAIL] Structured JSON schema check failed: $JSON_RESP"
                     exit 1
                   }
