@@ -1,0 +1,118 @@
+# soulsync runs a single gunicorn worker (upstream gunicorn.conf.py: workers=1,
+# no max_requests), so its heap creeps to a ~3.4-3.6 GiB plateau and is never
+# recycled. This CronJob applies the same patch as
+# `kubectl rollout restart deployment/soulsync -n media` every ~4 days to keep
+# average node memory near ~2 GiB (k8s-0 capacity work; incident
+# 2026-12-26-llm-serving-alert-sweep in ai-sandbox/home-ops-sre-agent).
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: soulsync-restart
+  namespace: media
+  labels:
+    app.kubernetes.io/name: soulsync-restart
+    app.kubernetes.io/part-of: soulsync
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: soulsync-restart
+  namespace: media
+  labels:
+    app.kubernetes.io/name: soulsync-restart
+    app.kubernetes.io/part-of: soulsync
+rules:
+  - apiGroups:
+      - apps
+    resourceNames:
+      - soulsync
+    resources:
+      - deployments
+    verbs:
+      - patch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: soulsync-restart
+  namespace: media
+  labels:
+    app.kubernetes.io/name: soulsync-restart
+    app.kubernetes.io/part-of: soulsync
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: soulsync-restart
+subjects:
+  - kind: ServiceAccount
+    name: soulsync-restart
+    namespace: media
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: soulsync-restart
+  namespace: media
+  labels:
+    app.kubernetes.io/name: soulsync-restart
+    app.kubernetes.io/part-of: soulsync
+spec:
+  concurrencyPolicy: Forbid
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: soulsync-restart
+        spec:
+          containers:
+            - name: restart
+              image: docker.io/curlimages/curl:8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c
+              command:
+                - /bin/sh
+                - -c
+                - |
+                  set -euo pipefail
+                  # Equivalent of `kubectl rollout restart deployment/soulsync -n media`:
+                  # patch the pod-template restartedAt annotation so the Deployment rolls.
+                  SERVER="https://kubernetes.default.svc"
+                  TOKEN="$(cat /var/run/secrets/kubernetes.io/serviceaccount/token)"
+                  CA="/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"
+                  NOW="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+                  PATCH_JSON=$(printf '{"spec":{"template":{"metadata":{"annotations":{"kubectl.kubernetes.io/restartedAt":"%s"}}}}}' "$NOW")
+
+                  echo "[$(date -u)] Patching kubectl.kubernetes.io/restartedAt=$NOW on media/deployment/soulsync"
+                  RESP="$(curl -sSf -m 15 \
+                    --cacert "$CA" \
+                    -H "Authorization: Bearer $TOKEN" \
+                    -H "Content-Type: application/strategic-merge-patch+json" \
+                    -X PATCH \
+                    "$SERVER/apis/apps/v1/namespaces/media/deployments/soulsync" \
+                    -d "$PATCH_JSON")"
+                  echo "$RESP" | grep -qF "$NOW" || {
+                    echo "[FAIL] Patch response did not contain the restartedAt annotation"
+                    exit 1
+                  }
+                  echo "[PASS] soulsync rolling restart triggered at $NOW"
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  memory: 64Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+                readOnlyRootFilesystem: true
+                runAsNonRoot: true
+                runAsUser: 1000
+          restartPolicy: Never
+          serviceAccountName: soulsync-restart
+      ttlSecondsAfterFinished: 86400
+  schedule: "0 4 */4 * *" # ~every 4 days: 04:00 UTC on the 1st, 5th, ..., 29th
+  successfulJobsHistoryLimit: 3
