@@ -316,6 +316,11 @@
       environment = {
         LLAMA_ARG_MODEL = "/models/bge-reranker-v2-m3-Q8_0.gguf";
         LLAMA_ARG_CTX_SIZE = "8192";
+        # bge-reranker-v2-m3 is a bidirectional encoder: each (query, doc) pair is
+        # scored in one physical batch, so the default --ubatch-size 512 fails longer
+        # pairs with "input (N tokens) is too large to process". 2048 covers memini's
+        # doc cap; this build reads LLAMA_ARG_UBATCH natively (common/arg.cpp @ b0f31f58).
+        LLAMA_ARG_UBATCH = "2048";
         LLAMA_ARG_N_GPU_LAYERS = "999";
         LLAMA_ARG_PORT = "8080";
         LLAMA_ARG_RERANKING = "true";
