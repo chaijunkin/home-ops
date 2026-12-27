@@ -119,11 +119,13 @@ spec:
           labels:
             severity: critical
         - alert: AIObservabilityHighLatencyP95
-          expr: histogram_quantile(0.95, sum by (le, requested_model) (rate(litellm_request_total_latency_metric_bucket[5m]))) > 30
+          expr: |-
+            histogram_quantile(0.95, sum by (le, requested_model) (rate(litellm_llm_api_time_to_first_token_metric_bucket[5m]))) > 30
+            and sum by (requested_model) (rate(litellm_llm_api_time_to_first_token_metric_count[5m])) > 0
           for: 10m
           annotations:
-            summary: LiteLLM model {{ $labels.requested_model }} P95 latency high (>30s)
-            description: 95th percentile latency for {{ $labels.requested_model }} exceeded 30s for 10m.
+            summary: LiteLLM model {{ $labels.requested_model }} P95 TTFT high (>30s)
+            description: 95th percentile time-to-first-token for {{ $labels.requested_model }} exceeded 30s for 10m.
           labels:
             severity: warning
         - alert: AIObservabilityAPUMemoryPressure
