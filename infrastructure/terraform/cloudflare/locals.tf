@@ -128,16 +128,26 @@ locals {
       value = "\"${var.vaultwarden_txt_value}\""
       type  = "TXT"
     }
+    "vaultwarden-acme" = {
+      name    = var.vaultwarden_acme_cname_name
+      value   = var.vaultwarden_acme_cname_value
+      type    = "CNAME"
+      proxied = false
+    }
     "vaultwarden" = {
       name    = "vw"
       value   = var.vaultwarden_private_url
       type    = "CNAME"
       proxied = true
+      # DEPRECATED: This is a workaround for Fly.io's TLS certificate renewal issue with Cloudflare proxying. The Fly.io TLS certificate for the `vw` subdomain will not renew automatically when proxied through Cloudflare. To renew the certificate, follow these steps:
       ### STEP 1 turn this off and terraform apply
       ### STEP 2 remove certificate and create again
       ### fly certs remove vw.{SECRET_DOMAIN} --app {SECRET_APP}
       ### fly certs add vw.{SECRET_DOMAIN} --app {SECRET_APP}
       ### STEP 3 turn this on
+
+      # TLS uses a 15-year Cloudflare Origin CA cert imported via `fly certs import`
+      # (with Cloudflare SSL/TLS set to Full Strict) so `proxied = true` never blocks renewal.
     }
     "gatus" = {
       name    = "status"

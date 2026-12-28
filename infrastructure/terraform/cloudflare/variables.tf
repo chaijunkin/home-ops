@@ -96,3 +96,13 @@ variable "vaultwarden_txt_value" {
   description = "Vaultwarden TXT record value"
   sensitive   = true
 }
+
+variable "vaultwarden_acme_cname_name" {
+  description = "Vaultwarden ACME DNS-01 challenge CNAME record name"
+  sensitive   = true
+}
+
+variable "vaultwarden_acme_cname_value" {
+  description = "Vaultwarden ACME DNS-01 challenge CNAME record value"
+  sensitive   = true
+}
