@@ -24,3 +24,30 @@ spec:
             description: Memini container has restarted {{ $value }} times within the last 15 minutes.
           labels:
             severity: warning
+        # Both rules below watch semantic capability, not process life. A pod can be `up` and not
+        # restarting while every write lands without a vector and every read answers keyword-only, so
+        # MeminiDown above cannot see this class of fault. The signals were measured on the live pod:
+        # memini_repair_depth{state="pending"} sits at 0 at rest and goes to 1 per unembedded memory,
+        # and memini_recall_degraded_total{reason="embed_error"} counts keyword-only answers.
+        - alert: MeminiMemoryUnembedded
+          expr: memini_repair_depth{job="memini", state="pending"} > 0
+          for: 15m
+          annotations:
+            summary: Memini has {{ $value }} memories stored without vectors
+            description: >-
+              Memories in {{ $labels.namespace }} have been waiting on an embedding repair for more than
+              15 minutes, so they are keyword-searchable only and invisible to semantic recall. Check
+              whether the embed backend is reachable: `kubectl -n ai logs memini-main-0 | grep -i repair`.
+              Repairs re-arm hourly and need no manual backfill once the backend recovers.
+          labels:
+            severity: warning
+        - alert: MeminiSemanticRecallDegraded
+          expr: increase(memini_recall_degraded_total{job="memini", reason=~"embed.*"}[15m]) > 0
+          annotations:
+            summary: Memini is serving keyword-only recall on {{ $labels.pod }}
+            description: >-
+              {{ $value }} searches in the last 15 minutes fell back to keyword-only because the embedding
+              backend failed. Results still come back, which makes this easy to miss: verify with
+              `POST /v1/search` and look for a `degraded` field in the response.
+          labels:
+            severity: warning
