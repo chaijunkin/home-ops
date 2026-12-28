@@ -78,7 +78,9 @@ spec:
                 cpu: 10m
                 memory: 128Mi
               limits:
-                memory: 8192Mi
+                # observed heap plateau ~3.4-3.6 GiB (single never-recycled gunicorn
+                # worker); cap runaway above it. See restart-cronjob.yaml.
+                memory: 5120Mi
     persistence:
       config:
         type: persistentVolumeClaim
