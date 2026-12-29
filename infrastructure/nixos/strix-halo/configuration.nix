@@ -939,24 +939,16 @@
         ttl: 300
 
     groups:
-      qwen4:
-        swap: true
-        exclusive: false
-        members:
-          - qwen4-35b-a3b
-          - qwen4-35b-a3b-uncensored
-          - nemochonk-nano
-      glimmer:
-        swap: true
-        exclusive: false
-        members:
-          - muse-glimmer-1.5
-      flash-next:
+      llm:
         swap: true
         exclusive: true
         members:
+          - nemochonk-nano
+          - qwen4-35b-a3b
+          - qwen4-35b-a3b-uncensored
           - qwen3.8-flash-next
           - qwen3.8-flash-next-uncensored
+          - muse-glimmer-1.5
       image:
         swap: true
         exclusive: false
