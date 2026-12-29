@@ -7,7 +7,7 @@ spec:
   modelName: memini-summary
   proxyRef: litellm
   params:
-    model: hosted_vllm/qwen4-35b-a3b
+    model: hosted_vllm/nemochonk-nano
     apiBase: http://192.168.1.149:8732/v1
     apiKey: gufo-key
     dropParams: true
@@ -17,8 +17,8 @@ spec:
       reasoning_effort: none
   info:
     mode: chat
-    maxInputTokens: 200000
-    maxOutputTokens: 16384
+    maxInputTokens: 291840
+    maxOutputTokens: 32768
     supportsFunctionCalling: true
     supportsPromptCaching: true
     supportsVision: true
