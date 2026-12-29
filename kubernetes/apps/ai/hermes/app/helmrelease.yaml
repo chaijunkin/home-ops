@@ -87,6 +87,8 @@ spec:
               tag: v2026.9.24@sha256:fca358f12efd65bfaaca05884166f15c0e2788375ca30d77061ac1ebc96452b7
             args: [gateway, run]
             env:
+              API_SERVER_ENABLED: "true"
+              API_SERVER_HOST: 0.0.0.0
               HERMES_DASHBOARD: "1"
               HERMES_DASHBOARD_PUBLIC_URL: https://hermes.cloudjur.com
               HERMES_DASHBOARD_OIDC_SCOPES: openid profile email offline_access
@@ -187,6 +189,15 @@ spec:
           - backendRefs:
               - identifier: app
                 port: dashboard
+      api:
+        hostnames: [hermes-api.cloudjur.com]
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: http
       codeserver:
         annotations:
           gethomepage.dev/enabled: "true"
