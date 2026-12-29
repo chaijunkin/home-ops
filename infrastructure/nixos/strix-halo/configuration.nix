@@ -797,6 +797,7 @@
           --stall-timeout-ms 90000
         cmdStop: "podman rm -f -t 15 llama-swap-qwen4-35b-a3b"
         checkEndpoint: /health
+        ttl: 900
 
       "qwen4-35b-a3b-uncensored":
         cmd: >-
@@ -849,14 +850,13 @@
           --top-k 0
           --min-p 0.005
           --reasoning-effort high
-          --cache-ram-bytes 8589934592
+          --cache-ram-bytes 17179869184
           --cache-disk /models/cache-nemochonk
           --cache-disk-bytes 17179869184
           --max-pending 16
           --stall-timeout-ms 90000
         cmdStop: "podman rm -f -t 15 llama-swap-nemochonk-nano"
         checkEndpoint: /health
-        ttl: 900
 
       "muse-glimmer-1.5":
         cmd: >-

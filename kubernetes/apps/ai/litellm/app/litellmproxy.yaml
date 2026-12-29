@@ -125,11 +125,11 @@ spec:
     cooldown_time: 30
     enable_pre_call_checks: true
     model_group_alias:
-      self-hosted: qwen4-35b-a3b
-      local-pool: qwen4-35b-a3b
-      local-pool-chat: qwen4-35b-a3b
-      reasoning-pool: muse-glimmer-1.5
-      frontier-pool: muse-glimmer-1.5
+      self-hosted: nemochonk-nano
+      local-pool: nemochonk-nano
+      local-pool-chat: nemochonk-nano
+      reasoning-pool: nemochonk-nano
+      frontier-pool: nemochonk-nano
   service:
     port: 4000
     type: ClusterIP
