@@ -125,6 +125,7 @@ spec:
     cooldown_time: 30
     enable_pre_call_checks: true
     model_group_alias:
+      auto: nemochonk-nano
       self-hosted: nemochonk-nano
       local-pool: nemochonk-nano
       local-pool-chat: nemochonk-nano
