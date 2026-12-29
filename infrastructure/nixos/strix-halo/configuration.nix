@@ -705,6 +705,7 @@
     "d /var/lib/strix-halo-models/cache 0777 root root -"
     "d /var/lib/strix-halo-models/cache-q4 0777 root root -"
     "d /var/lib/strix-halo-models/cache-q4-uncensored 0777 root root -"
+    "d /var/lib/strix-halo-models/cache-nemochonk 0777 root root -"
     "d /var/lib/strix-halo-models/cache-uncensored 0777 root root -"
     "d /var/lib/whisper-cache 0755 root root -"
     "d /var/lib/comfyui-data 0755 root root -"
