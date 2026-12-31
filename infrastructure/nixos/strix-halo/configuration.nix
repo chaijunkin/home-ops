@@ -179,7 +179,7 @@
 
   virtualisation.oci-containers = {
     containers."qwen38-flash-next" = {
-      image = "ghcr.io/gufo-org/toolboxes/gufo-runtime:0.45.0@sha256:1a01863b63d4342e5c0f2ca0fc2be33e152421cee1f3f1ffc2b1a37603d25946";
+      image = "ghcr.io/gufo-org/toolboxes/gufo-runtime:0.46.0@sha256:2f943a0adcc5ecc08e64abf3f28ad9ef24f228be6636cf2e62ddc20f4d4ff75c";
       autoStart = false; # Managed on-demand by llama-swap.service on :8732
       ports = [ "8732:8080" ];
       volumes = [
@@ -217,7 +217,7 @@
     # Qwen4 35B-A3B (Gufo 0.43.0 UD-Q8_K_XL + built-in MTP head in GGUF).
     # Stop podman-qwen38-flash-next before starting this container (combined weights exceed 128GB RAM).
     containers."qwen4-35b-a3b" = {
-      image = "ghcr.io/gufo-org/toolboxes/gufo-runtime:0.45.0@sha256:1a01863b63d4342e5c0f2ca0fc2be33e152421cee1f3f1ffc2b1a37603d25946";
+      image = "ghcr.io/gufo-org/toolboxes/gufo-runtime:0.46.0@sha256:2f943a0adcc5ecc08e64abf3f28ad9ef24f228be6636cf2e62ddc20f4d4ff75c";
       autoStart = false;
       ports = [ "8741:8080" ];
       volumes = [
@@ -727,7 +727,7 @@
           -e HSA_OVERRIDE_GFX_VERSION=11.5.1
           --device=/dev/kfd --device=/dev/dri
           --group-add=keep-groups --ipc=host --ulimit=memlock=-1:-1
-          ghcr.io/gufo-org/toolboxes/gufo-runtime:0.45.0@sha256:1a01863b63d4342e5c0f2ca0fc2be33e152421cee1f3f1ffc2b1a37603d25946
+          ghcr.io/gufo-org/toolboxes/gufo-runtime:0.46.0@sha256:2f943a0adcc5ecc08e64abf3f28ad9ef24f228be6636cf2e62ddc20f4d4ff75c
           gufo serve llm
           --host 0.0.0.0 --port 8080
           --model /models/Qwen3.8-Flash-Next-UD-Q4_K_XL-00001-of-00004.gguf
@@ -754,7 +754,7 @@
           -e HSA_OVERRIDE_GFX_VERSION=11.5.1
           --device=/dev/kfd --device=/dev/dri
           --group-add=keep-groups --ipc=host --ulimit=memlock=-1:-1
-          ghcr.io/gufo-org/toolboxes/gufo-runtime:0.45.0@sha256:1a01863b63d4342e5c0f2ca0fc2be33e152421cee1f3f1ffc2b1a37603d25946
+          ghcr.io/gufo-org/toolboxes/gufo-runtime:0.46.0@sha256:2f943a0adcc5ecc08e64abf3f28ad9ef24f228be6636cf2e62ddc20f4d4ff75c
           gufo serve llm
           --host 0.0.0.0 --port 8080
           --model /models/qwen38-flash-next-uncensored/unsloth-UD-Q4_K_XL-V2/Qwen3.8-Flash-Next-UD-Q4_K_XL-00001-of-00004.gguf
@@ -781,7 +781,7 @@
           -e HSA_OVERRIDE_GFX_VERSION=11.5.1
           --device=/dev/kfd --device=/dev/dri
           --group-add=keep-groups --ipc=host --ulimit=memlock=-1:-1
-          ghcr.io/gufo-org/toolboxes/gufo-runtime:0.45.0@sha256:1a01863b63d4342e5c0f2ca0fc2be33e152421cee1f3f1ffc2b1a37603d25946
+          ghcr.io/gufo-org/toolboxes/gufo-runtime:0.46.0@sha256:2f943a0adcc5ecc08e64abf3f28ad9ef24f228be6636cf2e62ddc20f4d4ff75c
           gufo serve llm
           --host 0.0.0.0 --port 8080
           --model /models/qwen4-35b-a3b/UD-Q8_K_XL/Qwen4-35B-A3B-UD-Q8_K_XL-00001-of-00002.gguf
@@ -807,7 +807,7 @@
           -e HSA_OVERRIDE_GFX_VERSION=11.5.1
           --device=/dev/kfd --device=/dev/dri
           --group-add=keep-groups --ipc=host --ulimit=memlock=-1:-1
-          ghcr.io/gufo-org/toolboxes/gufo-runtime:0.45.0@sha256:1a01863b63d4342e5c0f2ca0fc2be33e152421cee1f3f1ffc2b1a37603d25946
+          ghcr.io/gufo-org/toolboxes/gufo-runtime:0.46.0@sha256:2f943a0adcc5ecc08e64abf3f28ad9ef24f228be6636cf2e62ddc20f4d4ff75c
           gufo serve llm
           --host 0.0.0.0 --port 8080
           --model /models/qwen4-35b-a3b-uncensored/UD-Q8_K_XL/Qwen4-35B-A3B-abliterated-UD-Q8_K_XL-00001-of-00002.gguf
@@ -833,7 +833,7 @@
           -e HSA_OVERRIDE_GFX_VERSION=11.5.1
           --device=/dev/kfd --device=/dev/dri
           --group-add=keep-groups --ipc=host --ulimit=memlock=-1:-1
-          ghcr.io/gufo-org/toolboxes/gufo-runtime:0.45.0@sha256:1a01863b63d4342e5c0f2ca0fc2be33e152421cee1f3f1ffc2b1a37603d25946
+          ghcr.io/gufo-org/toolboxes/gufo-runtime:0.46.0@sha256:2f943a0adcc5ecc08e64abf3f28ad9ef24f228be6636cf2e62ddc20f4d4ff75c
           gufo serve llm
           --host 0.0.0.0 --port 8080
           --model /models/nemochonk-nano/UD-Q4_K_XL/NemoChonk-Nano-95B-A7B-Preview-UD-Q4_K_XL-00001-of-00002.gguf
@@ -895,7 +895,7 @@
           -e HSA_OVERRIDE_GFX_VERSION=11.5.1
           --device=/dev/kfd --device=/dev/dri
           --group-add=keep-groups --ipc=host --ulimit=memlock=-1:-1
-          ghcr.io/gufo-org/toolboxes/gufo-runtime:0.45.0@sha256:1a01863b63d4342e5c0f2ca0fc2be33e152421cee1f3f1ffc2b1a37603d25946
+          ghcr.io/gufo-org/toolboxes/gufo-runtime:0.46.0@sha256:2f943a0adcc5ecc08e64abf3f28ad9ef24f228be6636cf2e62ddc20f4d4ff75c
           gufo serve image
           --host 0.0.0.0 --port 8080
           --model /models/Qwen-Image-2.1
@@ -912,7 +912,7 @@
           -e HSA_OVERRIDE_GFX_VERSION=11.5.1
           --device=/dev/kfd --device=/dev/dri
           --group-add=keep-groups --ipc=host --ulimit=memlock=-1:-1
-          ghcr.io/gufo-org/toolboxes/gufo-runtime:0.45.0@sha256:1a01863b63d4342e5c0f2ca0fc2be33e152421cee1f3f1ffc2b1a37603d25946
+          ghcr.io/gufo-org/toolboxes/gufo-runtime:0.46.0@sha256:2f943a0adcc5ecc08e64abf3f28ad9ef24f228be6636cf2e62ddc20f4d4ff75c
           gufo serve tts
           --host 0.0.0.0 --port 8080
           --model /models/Qwen3-TTS-12Hz-1.7B
@@ -929,7 +929,7 @@
           -e HSA_OVERRIDE_GFX_VERSION=11.5.1
           --device=/dev/kfd --device=/dev/dri
           --group-add=keep-groups --ipc=host --ulimit=memlock=-1:-1
-          ghcr.io/gufo-org/toolboxes/gufo-runtime:0.45.0@sha256:1a01863b63d4342e5c0f2ca0fc2be33e152421cee1f3f1ffc2b1a37603d25946
+          ghcr.io/gufo-org/toolboxes/gufo-runtime:0.46.0@sha256:2f943a0adcc5ecc08e64abf3f28ad9ef24f228be6636cf2e62ddc20f4d4ff75c
           gufo serve asr
           --host 0.0.0.0 --port 8080
           --model /models/Qwen3-ASR-1.7B
