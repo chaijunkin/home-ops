@@ -839,9 +839,9 @@
           --model /models/nemochonk-nano/UD-Q4_K_XL/NemoChonk-Nano-95B-A7B-Preview-UD-Q4_K_XL-00001-of-00002.gguf
           --mmproj /models/nemochonk-nano/mmproj-BF16.gguf
           --served-model-name nemochonk-nano
-          --context 327680
+          --context 524288
           --max-tokens 65536
-          --sessions 8
+          --sessions 4
           --max-request-bytes 67108864
           --speculative mtp
           --mtp-model /models/nemochonk-nano/mtp-NemoChonk-Nano-95B-A7B-Preview-Q8_0.gguf

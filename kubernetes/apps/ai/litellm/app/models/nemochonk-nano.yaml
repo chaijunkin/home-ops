@@ -20,7 +20,7 @@ spec:
         - stream_options
   info:
     mode: chat
-    maxInputTokens: 291840
+    maxInputTokens: 488000
     maxOutputTokens: 32768
     supportsFunctionCalling: true
     supportsVision: true
