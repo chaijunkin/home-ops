@@ -65,7 +65,7 @@ objects:
 go2rtc:
   streams:
     reolink_rlc1212a_frontdoor:
-      - rtsp://{FRIGATE_REOLINK_USERNAME}:{FRIGATE_REOLINK_PASSWORD}@10.10.32.4:554
+      - rtsp://{FRIGATE_REOLINK_USERNAME}:{FRIGATE_REOLINK_PASSWORD}@10.10.32.4:554/h264Preview_01_sub
       # - "ffmpeg:reolink_rlc1212a_frontdoor#audio=opus"
     # reolink_rlc1212a_frontdoor_sub:
     #   # - "ffmpeg:http://10.10.32.4/flv?port=1935&app=bcs&stream=channel0_ext.bcs&user={FRIGATE_REOLINK_USERNAME}&password={FRIGATE_REOLINK_PASSWORD}"
