@@ -75,12 +75,29 @@ spec:
                     key: OPENAI_API_KEY
               AUDIO_STT_MODEL: qwen3-asr
 
-              # Web Search
+              # Web Search & RAG (Embeddings + Rerank via LiteLLM -> Strix Halo GPU)
               ENABLE_RAG_WEB_SEARCH: true
               ENABLE_SEARCH_QUERY: true
               WEB_SEARCH_ENGINE: searxng
               RAG_WEB_SEARCH_ENGINE: searxng
               SEARXNG_QUERY_URL: http://searxng.default:8080/search?q=<query>
+              RAG_EMBEDDING_ENGINE: openai
+              RAG_OPENAI_API_BASE_URL: http://litellm.ai.svc.cluster.local:4000/v1
+              RAG_OPENAI_API_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: "{{ .Release.Name }}-secret"
+                    key: OPENAI_API_KEY
+              RAG_EMBEDDING_MODEL: embed
+              ENABLE_RAG_HYBRID_SEARCH: true
+              RAG_RERANKING_ENGINE: external
+              RAG_EXTERNAL_RERANKER_URL: http://litellm.ai.svc.cluster.local:4000/v1/rerank
+              RAG_EXTERNAL_RERANKER_API_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: "{{ .Release.Name }}-secret"
+                    key: OPENAI_API_KEY
+              RAG_RERANKING_MODEL: memini-rerank
               ENABLE_WEBSOCKET_SUPPORT: "true"
               WEBSOCKET_MANAGER: redis
               WEBSOCKET_REDIS_URL: redis://dragonfly.database.svc.cluster.local:6379/15
