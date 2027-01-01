@@ -79,6 +79,18 @@ data:
       auto_thread: true
       allowed_users:
         - "@junkin:matrix.cloudjur.com"
+    stt:
+      enabled: true
+      provider: openai
+      language: en
+      openai:
+        model: qwen3-asr
+    tts:
+      enabled: true
+      provider: openai
+      openai:
+        model: qwen3-tts
+        voice: serena
   env: |-
     env: |
       LITELLM_API_KEY={{ .LITELLM_VIRTUAL_KEY }}
