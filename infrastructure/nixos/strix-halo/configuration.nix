@@ -307,25 +307,22 @@
     };
 
     containers."memini-reranker" = {
-      image = "ghcr.io/joryirving/llama-qwen4exp:b0f31f58-rocm-custom@sha256:e9f705a606a147836fab6667199e1443943542026b4091e3110bdfacdbac5048";
+      image = "ghcr.io/gufo-org/toolboxes/gufo-runtime:0.46.0@sha256:2f943a0adcc5ecc08e64abf3f28ad9ef24f228be6636cf2e62ddc20f4d4ff75c";
       autoStart = true;
       ports = [ "8744:8080" ];
       volumes = [
         "/var/lib/strix-halo-models:/models"
       ];
       environment = {
-        LLAMA_ARG_MODEL = "/models/bge-reranker-v2-m3-Q8_0.gguf";
-        LLAMA_ARG_CTX_SIZE = "8192";
-        # bge-reranker-v2-m3 is a bidirectional encoder: each (query, doc) pair is
-        # scored in one physical batch, so the default --ubatch-size 512 fails longer
-        # pairs with "input (N tokens) is too large to process". 2048 covers memini's
-        # doc cap; this build reads LLAMA_ARG_UBATCH natively (common/arg.cpp @ b0f31f58).
-        LLAMA_ARG_UBATCH = "2048";
-        LLAMA_ARG_N_GPU_LAYERS = "999";
-        LLAMA_ARG_PORT = "8080";
-        LLAMA_ARG_RERANKING = "true";
-        LLAMA_ARG_ALIAS = "memini-rerank";
+        HSA_OVERRIDE_GFX_VERSION = "11.5.1";
       };
+      cmd = [
+        "gufo" "serve" "rerank"
+        "--host" "0.0.0.0"
+        "--port" "8080"
+        "--model" "/models/Qwen3-Reranker-0.6B"
+        "--served-model-name" "memini-rerank"
+      ];
       extraOptions = [
         "--device=/dev/kfd"
         "--device=/dev/dri"
@@ -666,6 +663,11 @@
       hf download Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice --local-dir Qwen3-TTS-12Hz-1.7B || true
       hf download Qwen/Qwen3-ASR-1.7B --local-dir Qwen3-ASR-1.7B || true
       hf download Qwen/Qwen-Image-2.1 --local-dir Qwen-Image-2.1 || true
+      hf download Qwen/Qwen-Image-2.1-Turbo --local-dir Qwen-Image-2.1-Turbo || true
+      hf download Qwen/Qwen3-Reranker-0.6B --local-dir Qwen3-Reranker-0.6B || true
+      hf download m-a-p/YuE2-3B --revision 8f24312f187763b9854adeec87e437e2b03bbff1 --exclude "assets/*" --exclude "*.whl" --local-dir YuE2-3B || true
+      hf download m-a-p/YuE2-Vae --revision 152733a19ad43aa67e367f9b5503ef8075bb5126 --exclude "assets/*" --local-dir YuE2-Vae || true
+      hf download ggml-org/Clef-2-GGUF --include "Clef-2-Q4_K_M.gguf" --include "mmproj-Clef-2-BF16.gguf" --local-dir Clef-2 || true
       hf download unsloth/Qwen4-35B-A3B-GGUF --include "UD-Q8_K_XL/*" --include "mmproj-BF16.gguf" --local-dir qwen4-35b-a3b || true
       hf download SC117/Qwen4-35B-A3B-abliterated-UD-GGUF --include "UD-Q8_K_XL/*" --include "mmproj-BF16.gguf" --local-dir qwen4-35b-a3b-uncensored || true
       hf download unsloth/Muse-Glimmer-1.5-30B-GGUF --include "Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf" --include "dflash-Muse-Glimmer-1.5-30B-Q4_K_M.gguf" --include "mmproj-Muse-Glimmer-1.5-30B-Q8_0.gguf" --local-dir muse-glimmer-1.5 || true
@@ -904,6 +906,23 @@
         checkEndpoint: /health
         ttl: 300
 
+      "qwen-image-2.1-turbo":
+        cmd: >-
+          podman run --rm --name llama-swap-qwen-image-turbo
+          -p 127.0.0.1:''${PORT}:8080
+          -v /var/lib/strix-halo-models:/models
+          -e HSA_OVERRIDE_GFX_VERSION=11.5.1
+          --device=/dev/kfd --device=/dev/dri
+          --group-add=keep-groups --ipc=host --ulimit=memlock=-1:-1
+          ghcr.io/gufo-org/toolboxes/gufo-runtime:0.46.0@sha256:2f943a0adcc5ecc08e64abf3f28ad9ef24f228be6636cf2e62ddc20f4d4ff75c
+          gufo serve image
+          --host 0.0.0.0 --port 8080
+          --model /models/Qwen-Image-2.1-Turbo
+          --served-model-name qwen-image-2.1-turbo
+        cmdStop: "podman rm -f -t 15 llama-swap-qwen-image-turbo"
+        checkEndpoint: /health
+        ttl: 300
+
       "qwen3-tts":
         cmd: >-
           podman run --rm --name llama-swap-qwen3-tts
@@ -938,6 +957,42 @@
         checkEndpoint: /health
         ttl: 300
 
+      "yue2-3b":
+        cmd: >-
+          podman run --rm --name llama-swap-yue2-3b
+          -p 127.0.0.1:''${PORT}:8080
+          -v /var/lib/strix-halo-models:/models
+          -e HSA_OVERRIDE_GFX_VERSION=11.5.1
+          --device=/dev/kfd --device=/dev/dri
+          --group-add=keep-groups --ipc=host --ulimit=memlock=-1:-1
+          ghcr.io/gufo-org/toolboxes/gufo-runtime:0.46.0@sha256:2f943a0adcc5ecc08e64abf3f28ad9ef24f228be6636cf2e62ddc20f4d4ff75c
+          gufo serve audio-generation
+          --host 0.0.0.0 --port 8080
+          --model /models/YuE2-3B
+          --vae-model /models/YuE2-Vae
+          --served-model-name yue2-3b
+        cmdStop: "podman rm -f -t 15 llama-swap-yue2-3b"
+        checkEndpoint: /health
+        ttl: 300
+
+      "clef-2":
+        cmd: >-
+          podman run --rm --name llama-swap-clef-2
+          -p 127.0.0.1:''${PORT}:8080
+          -v /var/lib/strix-halo-models:/models
+          -e HSA_OVERRIDE_GFX_VERSION=11.5.1
+          --device=/dev/kfd --device=/dev/dri
+          --group-add=keep-groups --ipc=host --ulimit=memlock=-1:-1
+          ghcr.io/gufo-org/toolboxes/gufo-runtime:0.46.0@sha256:2f943a0adcc5ecc08e64abf3f28ad9ef24f228be6636cf2e62ddc20f4d4ff75c
+          gufo serve decision
+          --host 0.0.0.0 --port 8080
+          --model /models/Clef-2/Clef-2-Q4_K_M.gguf
+          --mmproj /models/Clef-2/mmproj-Clef-2-BF16.gguf
+          --served-model-name clef-2
+        cmdStop: "podman rm -f -t 15 llama-swap-clef-2"
+        checkEndpoint: /health
+        ttl: 300
+
     groups:
       llm:
         swap: true
@@ -951,15 +1006,22 @@
           - muse-glimmer-1.5
       image:
         swap: true
-        exclusive: false
+        exclusive: true
         members:
           - qwen-image-2.1
+          - qwen-image-2.1-turbo
       audio:
         swap: true
         exclusive: false
         members:
           - qwen3-tts
           - qwen3-asr
+          - yue2-3b
+      decision:
+        swap: true
+        exclusive: false
+        members:
+          - clef-2
   '';
 
   systemd.services.llama-swap = {
@@ -971,9 +1033,9 @@
     path = [ pkgs.podman pkgs.coreutils ];
     serviceConfig = {
       Type = "simple";
-      ExecStartPre = "-${pkgs.podman}/bin/podman rm -f llama-swap-qwen38-flash-next llama-swap-qwen38-flash-next-uncensored llama-swap-qwen4-35b-a3b llama-swap-qwen4-35b-a3b-uncensored llama-swap-nemochonk-nano llama-swap-muse-glimmer-1-5 llama-swap-qwen-image llama-swap-qwen3-tts llama-swap-qwen3-asr";
+      ExecStartPre = "-${pkgs.podman}/bin/podman rm -f llama-swap-qwen38-flash-next llama-swap-qwen38-flash-next-uncensored llama-swap-qwen4-35b-a3b llama-swap-qwen4-35b-a3b-uncensored llama-swap-nemochonk-nano llama-swap-muse-glimmer-1-5 llama-swap-qwen-image llama-swap-qwen-image-turbo llama-swap-qwen3-tts llama-swap-qwen3-asr llama-swap-yue2-3b llama-swap-clef-2";
       ExecStart = "${pkgs.llama-swap}/bin/llama-swap --config /etc/llama-swap/config.yaml --listen 0.0.0.0:8732";
-      ExecStopPost = "-${pkgs.podman}/bin/podman rm -f -t 15 llama-swap-qwen38-flash-next llama-swap-qwen38-flash-next-uncensored llama-swap-qwen4-35b-a3b llama-swap-qwen4-35b-a3b-uncensored llama-swap-nemochonk-nano llama-swap-muse-glimmer-1-5 llama-swap-qwen-image llama-swap-qwen3-tts llama-swap-qwen3-asr";
+      ExecStopPost = "-${pkgs.podman}/bin/podman rm -f -t 15 llama-swap-qwen38-flash-next llama-swap-qwen38-flash-next-uncensored llama-swap-qwen4-35b-a3b llama-swap-qwen4-35b-a3b-uncensored llama-swap-nemochonk-nano llama-swap-muse-glimmer-1-5 llama-swap-qwen-image llama-swap-qwen-image-turbo llama-swap-qwen3-tts llama-swap-qwen3-asr llama-swap-yue2-3b llama-swap-clef-2";
       Restart = "on-failure";
       RestartSec = "5s";
     };
