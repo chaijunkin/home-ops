@@ -38,6 +38,7 @@ resources:
   # - ./qwen3-tts.yaml
 
   - ./qwen-image.yaml
+  - ./qwen-image-turbo.yaml
   - ./qwen3-asr.yaml
   - ./qwen3-tts.yaml
   - ./qwen3.8-flash-next.yaml

@@ -42,10 +42,17 @@ spec:
               OPENAI_API_BASE_URL: http://litellm.ai.svc.cluster.local:4000/v1
               ENABLE_OLLAMA_API: false
 
-              # Image Generation via ComfyUI
+              # Image Generation via LiteLLM -> Qwen-Image-2.1-Turbo (8-step, ~13s on Strix Halo)
               ENABLE_IMAGE_GENERATION: true
-              IMAGE_GENERATION_ENGINE: comfyui
-              COMFYUI_BASE_URL: http://comfyui.ai.svc.cluster.local:8188/
+              IMAGE_GENERATION_ENGINE: openai
+              IMAGES_OPENAI_API_BASE_URL: http://litellm.ai.svc.cluster.local:4000/v1
+              IMAGES_OPENAI_API_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: "{{ .Release.Name }}-secret"
+                    key: OPENAI_API_KEY
+              IMAGE_GENERATION_MODEL: qwen-image-turbo
+              IMAGE_SIZE: 1024x1024
 
               # Text-to-Speech via LiteLLM -> Qwen3-TTS
               AUDIO_TTS_ENGINE: openai
