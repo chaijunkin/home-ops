@@ -80,7 +80,7 @@ spec:
           qbop:
             image:
               repository: ghcr.io/clajiness/qbop
-              tag: v3.7.3@sha256:40e49e8d455ce8ac979f8458f711fd904fb1a0b19aec8a04abadffa7a5c0fe72
+              tag: v4.0.2@sha256:3bd288ed4bb085db586abaa696232992dcac17d355219e7190d0a24577bf07ba
             env:
               # Read the forwarded port from gluetun instead of asking Proton for one.
               #
