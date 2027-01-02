@@ -29,7 +29,7 @@ spec:
           app:
             image:
               repository: ghcr.io/crocodilestick/calibre-web-automated
-              tag: v4.0.8
+              tag: v5.0.0
             env:
               CACHE_DIR: /cache
               TZ: Asia/Kuala_Lumpur
